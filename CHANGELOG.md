@@ -1,8 +1,6 @@
 # What's New in Counselor
 
-## Unreleased
-
-- Fixed a casualty-simulator crash when older results omit troop values for Wasteland terrain.
+## 29-NOV-2026 - v2.1.946
 
 ### Thematic startup choices
 
@@ -18,6 +16,15 @@
 - Automatic startup package allocation selects suitable targets for reinforcements, settlements, roads and bridges; packages without legal targets are skipped.
 - Starting-metropolis fortification upgrades now work, while retaining the maximum fortification level.
 - Corrected the 125K bank-loan name and the reinforcement description to match its configured troop count and 20-turn duration.
+
+### Client fixes
+
+- Fixed a casualty-simulator crash when older results omit troop values for Wasteland terrain.
+- Opening Counselor without a game no longer overwrites the saved split-pane position.
+
+### Website (clashlegends.com)
+
+- The website announcement summarizes the new startup choices and where they apply; game-setting descriptions use player-facing language.
 
 ## 20-NOV-2026 - v2.1.945
 
