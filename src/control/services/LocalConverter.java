@@ -218,8 +218,8 @@ public class LocalConverter implements Serializable {
                 Produto product = (Produto) lista.next();
                 int i = 0;
                 ret[ii][i++] = product.getNome();
-                ret[ii][i++] = localFacade.getProduction(hex, product, scenario, turn);
-                ret[ii][i++] = localFacade.getProductionSell(hex, product, mercado, scenario, turn);
+                ret[ii][i++] = localFacade.getProduction(hex, product, WorldFacadeCounselor.getInstance().getPartida());
+                ret[ii][i++] = localFacade.getProductionSell(hex, product, mercado, WorldFacadeCounselor.getInstance().getPartida());
                 ret[ii][i++] = localFacade.getProductionClimate(hex, product);
                 ret[ii][i++] = localFacade.getProductionNatural(hex, product);
                 ii++;
@@ -330,12 +330,12 @@ public class LocalConverter implements Serializable {
         cArray[ii++] = localFacade.getFortificacaoNome(local);
         cArray[ii++] = localFacade.getNacaoNome(local);
         cArray[ii++] = localFacade.getClima(local);
-        cArray[ii++] = cidadeFacade.getResourceBestSell(local, mercado, scenario, turn);
-        cArray[ii++] = localFacade.getProductionBestSell(local, mercado, scenario, turn);
+        cArray[ii++] = cidadeFacade.getResourceBestSell(local, mercado, WorldFacadeCounselor.getInstance().getPartida());
+        cArray[ii++] = localFacade.getProductionBestSell(local, mercado, WorldFacadeCounselor.getInstance().getPartida());
         if (hasResourceManagement) {
             for (Produto product : scenario.getProdutos().values()) {
-                cArray[ii++] = localFacade.getProductionBase(local, product, scenario, turn);
-                //cArray[ii++] = localFacade.getProduction(local, product, scenario, turn);
+                cArray[ii++] = localFacade.getProductionBase(local, product, WorldFacadeCounselor.getInstance().getPartida());
+                //cArray[ii++] = localFacade.getProduction(local, product, WorldFacadeCounselor.getInstance().getPartida());
             }
         }
         cArray[ii++] = LocalConverter.getInfoBaseHex(local);
@@ -405,9 +405,9 @@ public class LocalConverter implements Serializable {
             ret.add(product.getNome());
             ret.add(String.format("\t%s\t:%s", SysApoio.getFormatedNumber(productionNatural), labels.getString("LOCAL.RESOURCEINFO.BASE")));
             ret.add(String.format("\t%s\t:%s", SysApoio.getFormatedNumber(localFacade.getProductionClimate(local, product)), labels.getString("LOCAL.RESOURCEINFO.CLIMATE")));
-            ret.add(String.format("\t%s\t:%s", SysApoio.getFormatedNumber(localFacade.getProductionBase(local, product, scenario, turn)), labels.getString("LOCAL.RESOURCEINFO.WINTER")));
-            ret.add(String.format("\t%s\t:%s", SysApoio.getFormatedNumber(localFacade.getProductionBonusWihtout(local, product, scenario, turn)), labels.getString("LOCAL.RESOURCEINFO.CITYSIZE")));
-            ret.add(String.format("\t%s\t:%s", SysApoio.getFormatedNumber(localFacade.getProduction(local, product, scenario, turn)), labels.getString("LOCAL.RESOURCEINFO.POWERS")));
+            ret.add(String.format("\t%s\t:%s", SysApoio.getFormatedNumber(localFacade.getProductionBase(local, product, WorldFacadeCounselor.getInstance().getPartida())), labels.getString("LOCAL.RESOURCEINFO.WINTER")));
+            ret.add(String.format("\t%s\t:%s", SysApoio.getFormatedNumber(localFacade.getProductionBonusWihtout(local, product, WorldFacadeCounselor.getInstance().getPartida())), labels.getString("LOCAL.RESOURCEINFO.CITYSIZE")));
+            ret.add(String.format("\t%s\t:%s", SysApoio.getFormatedNumber(localFacade.getProduction(local, product, WorldFacadeCounselor.getInstance().getPartida())), labels.getString("LOCAL.RESOURCEINFO.POWERS")));
         }
     }
 }

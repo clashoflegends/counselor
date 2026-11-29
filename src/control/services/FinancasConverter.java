@@ -91,11 +91,12 @@ public class FinancasConverter implements Serializable {
         final ListFactory lf = new ListFactory();
         final Collection<Exercito> exercitosAll = lf.listExercitos().values();
         final int exercitos = nacaoFacade.getCustoExercitoNacao(nacao, exercitosAll) * -1;
-        final int exeBonus = nacaoFacade.getDescontoExercitoNacao(nacao, exercitosAll);
+        final int exeBonus = nacaoFacade.getDescontoExercitoNacao(nacao, exercitosAll)
+                + business.rules.NavalUpkeepRules.discount(nacao,exercitosAll,WFC.getTurno());
         final int cidadesUpkeep = nacaoFacade.getCustoCidades(nacao, cenario) * -1;
         final int personagens = nacaoFacade.getCustoPersonagens(nacao, cenario) * -1;
-        final int arrecadacao = nacaoFacade.getArrecadacao(nacao);
-        final int ouroProd = nacaoFacade.getProducao(nacao, cenario.getMoney(), cenario, WFC.getTurno());
+        final int arrecadacao = nacaoFacade.getArrecadacao(nacao)+nacaoFacade.getTollIncome(nacao,WFC.getLocais());
+        final int ouroProd = nacaoFacade.getProducao(nacao, cenario.getMoney(), WFC.getPartida());
         final int custos = exercitos + cidadesUpkeep + personagens + exeBonus;
         final int moneyFinal = (arrecadacao + ouroProd) + custos + nacaoFacade.getMoney(nacao);
         final int valorAcoes = WFC.getNacaoOrderCost(nacao) * -1;
@@ -117,11 +118,12 @@ public class FinancasConverter implements Serializable {
             int ii = 0;
             int valorAcoes = 0;
             int exercitos = nacaoFacade.getCustoExercitoNacao(nacao, lf.listExercitos().values()) * -1;
-            int exeBonus = nacaoFacade.getDescontoExercitoNacao(nacao, lf.listExercitos().values());
+            int exeBonus = nacaoFacade.getDescontoExercitoNacao(nacao, lf.listExercitos().values())
+                    + business.rules.NavalUpkeepRules.discount(nacao,lf.listExercitos().values(),WFC.getTurno());
             int cidadesUpkeep = nacaoFacade.getCustoCidades(nacao, cenario) * -1;
             int personagens = nacaoFacade.getCustoPersonagens(nacao, cenario) * -1;
-            int arrecadacao = nacaoFacade.getArrecadacao(nacao);
-            int ouroProd = nacaoFacade.getProducao(nacao, cenario.getMoney(), cenario, WFC.getTurno());
+            int arrecadacao = nacaoFacade.getArrecadacao(nacao)+nacaoFacade.getTollIncome(nacao,WFC.getLocais());
+            int ouroProd = nacaoFacade.getProducao(nacao, cenario.getMoney(), WFC.getPartida());
             final int custos = exercitos + cidadesUpkeep + personagens + exeBonus;
             if (exeBonus != 0) {
                 dados[ii][0] = labels.getString("FINANCAS.CURRENT.DISCOUNT.ARMIES");
@@ -210,7 +212,7 @@ public class FinancasConverter implements Serializable {
                 Mercado mercado = WFC.getMercado();
                 Object[][] ret = new Object[produtos.length][getMercadoColNames().length];
                 for (Produto produto : produtos) {
-                    int prod = nacaoFacade.getProducao(nacao, produto, cenario, WFC.getTurno());
+                    int prod = nacaoFacade.getProducao(nacao, produto, WFC.getPartida());
                     int est = nacaoFacade.getEstoque(nacao, produto);
                     int unit = mercado.getProdutoVlVenda(produto);
                     ret[ii][nn++] = produto.getNome();

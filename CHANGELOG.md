@@ -4,6 +4,21 @@
 
 - Fixed a casualty-simulator crash when older results omit troop values for Wasteland terrain.
 
+### Thematic startup choices
+
+- Added nation-specific startup choices across the current GoT, Greek Battles, WDO and First Age templates; Dance of Dragons keeps its symmetric setup.
+- The Nations order list shows eligible packages; the Actions catalogue remains complete.
+- New training, siege, evacuation, settlement, ruler-visit and economic powers use the same calculations in turn processing and relevant forecasts.
+- Existing package order is preserved; new packages execute afterward using the current cities and characters.
+- Package help explains each new choice's benefit, point cost, required inputs and limits.
+
+### Startup package corrections
+
+- Martell's desert army-defense and city-attack bonuses now apply in the shared combat calculations.
+- Automatic startup package allocation selects suitable targets for reinforcements, settlements, roads and bridges; packages without legal targets are skipped.
+- Starting-metropolis fortification upgrades now work, while retaining the maximum fortification level.
+- Corrected the 125K bank-loan name and the reinforcement description to match its configured troop count and 20-turn duration.
+
 ## 20-NOV-2026 - v2.1.945
 
 ### Clear rules settings

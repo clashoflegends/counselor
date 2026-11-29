@@ -207,7 +207,7 @@ public class NacaoConverter implements Serializable {
             //"Food $" reads as money at a glance, so a gold column is never mistaken for a unit count
             final String header = asGold ? p.getNome() + " $" : p.getNome();
             ret.add(new Col(header, Integer.class, n -> {
-                final int units = nacaoFacade.getProducao(n, p, cenario, WFC.getTurno()) + nacaoFacade.getEstoque(n, p);
+                final int units = nacaoFacade.getProducao(n, p, WFC.getPartida()) + nacaoFacade.getEstoque(n, p);
                 return asGold ? units * mercado.getProdutoVlVenda(p) : units;
             }));
         }
