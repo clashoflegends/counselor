@@ -69,6 +69,29 @@ class ModelessFlowTest {
         });
     }
 
+    @Test void blankStartupCannotOverwriteTheSavedSplitSize() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            var settings = persistenceCommons.SettingsManager.getInstance();
+            String prior = settings.getConfig("splitSize");
+            try {
+                settings.setConfig("splitSize", "660");
+                var main = new MainResultWindowGui(null);
+                var split = (javax.swing.JSplitPane) field(main, "splitMainPanel");
+                split.setDividerLocation(1);
+                assertEquals("660", settings.getConfig("splitSize"));
+
+                main.iniciaConfig();
+                assertEquals(660, split.getDividerLocation());
+                main.setSplitPaneValue(725);
+                assertEquals("725", settings.getConfig("splitSize"));
+            } catch (Exception ex) { throw new AssertionError(ex); }
+            finally {
+                if (prior == null) settings.removeConfig("splitSize");
+                else settings.setConfig("splitSize", prior);
+            }
+        });
+    }
+
     @Test void settingsAreOwnedModelessAndRepeatedOpenReusesTheSameWindow() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             JFrame owner = new JFrame("Settings QA");

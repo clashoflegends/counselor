@@ -785,7 +785,7 @@ public class MainResultWindowGui extends javax.swing.JPanel implements Serializa
     }// </editor-fold>//GEN-END:initComponents
 
     private void splitMainPanelPropertyChange(java.beans.PropertyChangeEvent evt) {//GEN-FIRST:event_splitMainPanelPropertyChange
-        if (evt.getPropertyName().equals(javax.swing.JSplitPane.DIVIDER_LOCATION_PROPERTY)) {
+        if (dadosGui != null && evt.getPropertyName().equals(javax.swing.JSplitPane.DIVIDER_LOCATION_PROPERTY)) {
             String splitWidth = evt.getNewValue().toString();
             LOG.debug("Split pane divisor modified to " + splitWidth + " px.");
             if (Integer.parseInt(splitWidth) > 0) {
