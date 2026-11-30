@@ -1,10 +1,11 @@
 # What's New in Counselor
 
-## Unreleased - next regular player update
+## 30-NOV-2026 - v2.1.947
 
 ### Dragon encounter protection
 
-- Scorpions, First Age Dragons, and LoM Dragons will be immune to damage from end-of-turn dragon encounters. In mixed armies, their share of damage is discarded rather than transferred to other troops. Encounter reports will identify protected troops on both sides. Normal battles and wild-dragon movement rampages are unchanged. Pending server release and troop-data migration.
+- Scorpions, First Age Dragons, and LoM Dragons are immune to damage from end-of-turn dragon encounters. In mixed armies, their share of damage is discarded rather than transferred to other troops. Encounter reports identify protected troops on both sides. Normal battles and wild-dragon movement rampages are unchanged.
+- Troop descriptions show the percentage of dragon encounter damage avoided.
 
 ## 29-NOV-2026 - v2.1.946
 
