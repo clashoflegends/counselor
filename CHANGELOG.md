@@ -1,5 +1,9 @@
 # What's New in Counselor
 
+## Unreleased
+
+- Fixed an error opening winter turn results when a city in the report has an unknown owner.
+
 ## 30-NOV-2026 - v2.1.947
 
 ### Dragon encounter protection
