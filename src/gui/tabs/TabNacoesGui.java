@@ -364,15 +364,20 @@ public class TabNacoesGui extends TabBase implements Serializable, IAcaoGui {
             }
         }
         try {
-            for (String msg : nacaoFacade.getMensagensResultsRumoresEncontros(nacao)) {
-//                hab += "\n\n\n" + msg.replace(',', '\n');
-                hab += "\n\n\n" + msg;
-            }
+            hab += formatMessageSection(labels.getString("RESULTADOS"), nacaoFacade.getMensagensResults(nacao));
+            hab += formatMessageSection(labels.getString("NATION.MESSAGES.NEWS"), nacaoFacade.getMensagensNews(nacao));
         } catch (NullPointerException ex) {
             //just skip
             hab += labels.getString("?");
         }
         stResults.setText(hab);
+    }
+
+    static String formatMessageSection(String heading, java.util.List<String> messages) {
+        if (messages.isEmpty()) {
+            return "";
+        }
+        return "\n\n" + heading + "\n\n" + String.join("\n\n", messages);
     }
 
     private void setCombats(Nacao nacao) {
