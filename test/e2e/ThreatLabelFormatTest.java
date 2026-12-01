@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.MissingResourceException;
 import java.util.ResourceBundle;
+import java.util.Properties;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -34,6 +35,26 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ThreatLabelFormatTest {
 
     private static final String[] LANGS = {"", "pt", "es", "it", "ca"};
+
+    @Test
+    void armyIdentityLabelsAreExplicitlyTranslatedAndKeepNameAndHex() throws Exception {
+        for (String lang : LANGS) {
+            String resource = "/labels" + (lang.isEmpty() ? "" : "_" + lang) + ".properties";
+            Properties ownLabels = new Properties();
+            try (var input = getClass().getResourceAsStream(resource)) {
+                assertTrue(input != null, resource);
+                ownLabels.load(input);
+            }
+            String unknown = ownLabels.getProperty("THREAT.TOOLTIP.UNKNOWN_ARMY");
+            String at = ownLabels.getProperty("THREAT.TOOLTIP.ARMY_AT");
+            assertTrue(unknown != null && !unknown.isBlank(), resource);
+            assertTrue(at != null && !at.isBlank(), resource);
+            String result = String.format(at, unknown, "0117");
+            assertTrue(result.contains(unknown), resource);
+            assertTrue(result.contains("0117"), resource);
+            assertFalse(result.contains("null"), resource);
+        }
+    }
 
     /** The value this language defines itself, or null when it does not override the English. */
     private static String own(String lang, String key) {

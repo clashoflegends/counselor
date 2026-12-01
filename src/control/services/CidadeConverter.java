@@ -293,12 +293,26 @@ public class CidadeConverter implements Serializable {
             }
             ret.append("<br>").append(String.format(labels.getString(one.isAssumed()
                     ? "THREAT.TOOLTIP.ASSUMED" : "THREAT.TOOLTIP.SEEN"),
-                    esc(one.getArmyName()), esc(one.getNationName()), one.getTurns(),
+                    esc(threatArmyLabel(one)), esc(one.getNationName()), one.getTurns(),
                     esc(one.getAssumedTroop())));
         }
         //the absence of a mark is not a promise, and the one place to say so is where the mark is
         ret.append("<br><i>").append(labels.getString("THREAT.TOOLTIP.CAVEAT")).append("</i>");
         return ret.append("</html>").toString();
+    }
+
+    private static String threatArmyLabel(ThreatReach.Threat threat) {
+        final Exercito army = threat.getArmy();
+        String name = threat.getArmyName();
+        // Older reports store this Portuguese placeholder as the army name, not a bundle key.
+        if (name == null || name.isBlank()
+                || ("Desconhecido".equals(name) && army.getComandante() == null)) {
+            name = labels.getString("THREAT.TOOLTIP.UNKNOWN_ARMY");
+        }
+        final Local location = army == null ? null : army.getLocal();
+        final String hex = location == null ? null : location.getCoordenadas();
+        return hex == null || hex.isBlank() ? name
+                : String.format(labels.getString("THREAT.TOOLTIP.ARMY_AT"), name, hex);
     }
 
     /**
