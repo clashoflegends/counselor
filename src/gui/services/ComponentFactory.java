@@ -926,14 +926,19 @@ public class ComponentFactory implements Serializable {
                     if (index == 0 && cbTemp.isEditable()) {
                         cbTemp.insertItemAt(vlInicialDisplay, 0);
                     }
-                    cbTemp.setSelectedIndex(index);
+                    // A missing saved value resolves to zero even when the model is empty.
+                    if (index >= 0 && index < cbTemp.getItemCount()) {
+                        cbTemp.setSelectedIndex(index);
+                    }
                 } else if (controle.equals(CIDADE_NACAO)) {
                     String actorLocal = getActor().getLocalCoordenadas();
                     int index = gcbm.getIndexById(actorLocal);
                     if (index == 0 && cbTemp.isEditable()) {
                         cbTemp.insertItemAt(actorLocal, 0);
                     }
-                    cbTemp.setSelectedIndex(index);
+                    if (index >= 0 && index < cbTemp.getItemCount()) {
+                        cbTemp.setSelectedIndex(index);
+                    }
                 }
             } catch (ClassCastException ex) {
                 log.info(ex);
