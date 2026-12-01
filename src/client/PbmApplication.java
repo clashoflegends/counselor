@@ -86,6 +86,12 @@ public class PbmApplication extends Application implements Serializable {
     }
 
     @Override
+    protected void installLookAndFeel() {
+        super.installLookAndFeel();
+        TabbedPaneCompatibility.install();
+    }
+
+    @Override
     protected void init() {
         this.createAndShowGUI();
     }
