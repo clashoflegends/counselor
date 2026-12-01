@@ -485,6 +485,7 @@ public final class MainMapaGui extends javax.swing.JPanel implements Serializabl
     }
 
     public void clearMovementTags() {
+        setDistanceRings(java.util.List.of());
         boolean had = !movTags.isEmpty();
         for (JLabel tag : movTags) {
             tag.setVisible(false);
@@ -635,6 +636,11 @@ public final class MainMapaGui extends javax.swing.JPanel implements Serializabl
     /** Thick border around the hexes the active order parameter may target; null clears it. */
     public void setRangeOutline(java.awt.Shape outline) {
         mapIcon.setRangeOutline(outline);
+        this.mapaLabel.repaint();
+    }
+
+    public void setDistanceRings(java.util.List<gui.services.HexDistanceRings.Ring> rings) {
+        mapIcon.setDistanceRings(rings);
         this.mapaLabel.repaint();
     }
 

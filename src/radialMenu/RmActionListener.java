@@ -276,6 +276,7 @@ public class RmActionListener extends ControlBase implements Serializable, Mouse
 
     private void showRangePlot(RadialButton rb) {
         final Local local = rb.getLocal();
-        DispatchManager.getInstance().sendDispatchForMsg(DispatchManager.LOCAL_RANGE_CLICK, local, 20);
+        DispatchManager.getInstance().sendDispatchForMsg(DispatchManager.LOCAL_RANGE_CLICK, local,
+                gui.services.HexDistanceRings.MAX_DISTANCE);
     }
 }

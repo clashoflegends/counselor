@@ -103,6 +103,9 @@ public class MapaControler extends ControlBase implements Serializable, ItemList
         this.jogadorAtivo = WorldFacadeCounselor.getInstance().getPartida().getJogadorAtivo();
         listFactory = new ListFactory();
         clearRangeOutline(); // reused across EGF loads (MainResultWindowGui), so drop the previous world's border
+        if (getTabGui() != null) {
+            getTabGui().setDistanceRings(List.of());
+        }
         // Same reason, and it matters more here: a cached Ring holds Locals, and one Local reaches the
         // whole previous World graph. Leaving it set would pin that graph for every turn opened in one
         // window - the heap problem DispatchManager already guards against with weak receivers.
@@ -586,11 +589,9 @@ public class MapaControler extends ControlBase implements Serializable, ItemList
         addMovementTag(range);
     }
 
-    public void printTagRange(Local local, int range) {
-        HashMap<Local, Integer> localInRange;
-        localInRange = localFacade.getLocalRange(local, range, false, listFactory.listLocais());
-        localInRange.remove(local);
-        addMovementTagRange(localInRange);
+    public void printDistanceRanges(Local local) {
+        getTabGui().clearMovementTags();
+        getTabGui().setDistanceRings(gui.services.HexDistanceRings.build(local, listFactory.listLocais()));
     }
 
     /**
@@ -715,7 +716,7 @@ public class MapaControler extends ControlBase implements Serializable, ItemList
     @Override
     public void receiveDispatch(int msgName, Local local, int range) {
         if (msgName == DispatchManager.LOCAL_RANGE_CLICK) {
-            printTagRange(local, range);
+            printDistanceRanges(local);
         }
     }
 

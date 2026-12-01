@@ -98,6 +98,7 @@ public class ScaledMapIcon implements Icon {
     private Shape rangeOutline; // 1x hex-range border (vector, so it stays crisp at any zoom), or null
     private Color rangeColor = RANGE_COLOR_DEFAULT;
     private Color rangeHalo = haloFor(RANGE_COLOR_DEFAULT);
+    private List<HexDistanceRings.Ring> distanceRings = List.of();
     // Scout footprints, 1x vector for the same reason the range border is: the actions bitmap is
     // upscaled bicubically, which smears a thin outline at any zoom above 1.
     private List<Shape> scoutMine = Collections.emptyList();
@@ -125,6 +126,10 @@ public class ScaledMapIcon implements Icon {
     /** Border around the hexes an order parameter may target; null clears it. Coordinates are 1x map space. */
     public void setRangeOutline(Shape rangeOutline) {
         this.rangeOutline = rangeOutline;
+    }
+
+    public void setDistanceRings(List<HexDistanceRings.Ring> rings) {
+        distanceRings = rings == null ? List.of() : List.copyOf(rings);
     }
 
     /**
@@ -222,6 +227,13 @@ public class ScaledMapIcon implements Icon {
             paintThreat(g2);
             paintScouts(g2);
             paintConverging(g2);
+            // Same hex-edge geometry as order ranges, independent of their ownership/lifetime.
+            // Outer first: on a small/clipped map the nearer contour remains visible at shared edges.
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            for (int i = distanceRings.size() - 1; i >= 0; i--) {
+                HexDistanceRings.Ring ring = distanceRings.get(i);
+                paintThreatBand(g2, ring.outline(), ring.color(), (float) (RANGE_STROKE_PX / zoom));
+            }
             if (rangeOutline != null) {
                 // Drawn INSIDE the scale transform so the 1x geometry lands on the right hexes, but with the
                 // stroke width divided by the zoom so the border keeps a constant on-screen thickness - at the

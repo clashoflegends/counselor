@@ -1,5 +1,9 @@
 # What's New in Counselor
 
+## Unreleased
+
+- The map's radial Range command draws colored hex-edge contours at 8, 12, 16, 20 and 24 hexes instead of numbered markers. Contrasting outlines stay readable across map styles and night mode.
+
 ## 30-NOV-2026 - v2.1.949
 
 - Nation messages are separated into **Results** and **News and Rumours**. New turn reports keep your nation's orders and their effects together in execution order within Results; public announcements appear separately. Older reports remain readable, and empty message bullets are hidden.
