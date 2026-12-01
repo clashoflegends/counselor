@@ -1,9 +1,10 @@
 # What's New in Counselor
 
-## Unreleased
+## 30-NOV-2026 - v2.1.949
 
 - Nation messages are separated into **Results** and **News and Rumours**. New turn reports keep your nation's orders and their effects together in execution order within Results; public announcements appear separately. Older reports remain readable, and empty message bullets are hidden.
 - The Baratheon startup package honours the commander's chosen name and gender. If a requested name is unavailable, the report identifies the replacement name.
+- Turn reports avoid duplicate disbandment notices that incorrectly call a commander's army a garrison. Naming a character no longer reports a skill adjustment when blank or zero skills stay unchanged.
 
 ## 30-NOV-2026 - v2.1.948
 
