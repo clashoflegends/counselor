@@ -3,6 +3,7 @@
 ## Unreleased
 
 - The Windows system theme uses non-native tab drawing to avoid a native-theme crash. Tabs may look slightly different; other themes keep their existing tab style.
+- Order dropdowns skip selection when there are no candidates.
 - City threat tooltips identify unnamed armies in your selected language and show each army's known hex, including in older turn files.
 - The map's radial Range command draws colored hex-edge contours at 8, 12, 16, 20 and 24 hexes instead of numbered markers. Contrasting outlines stay readable across map styles and night mode.
 
