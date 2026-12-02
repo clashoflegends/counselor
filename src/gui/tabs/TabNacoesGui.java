@@ -415,9 +415,11 @@ public class TabNacoesGui extends TabBase implements Serializable, IAcaoGui {
         stTroops.setListModel(nacaoControl.getTropaTableModel(nacao));
         setResults(nacao);
         setCombats(nacao);
-        if (jogadorFacade.isMine(nacao, WorldFacadeCounselor.getInstance().getJogadorAtivo())
-                && nacaoFacade.isAtiva(nacao)) {
-            //can receive orders
+        boolean ownNation = jogadorFacade.isMine(nacao, WorldFacadeCounselor.getInstance().getJogadorAtivo());
+        boolean loadedPackages = WorldFacadeCounselor.getInstance().isNationPackages()
+                && nacao.getAcaoSize() > 0;
+        if (nacaoFacade.isAtiva(nacao) && (ownNation || loadedPackages)) {
+            // The shared order panel enforces ownership: imported packages are view-only.
             stOrdens.doMudaActor(nacao);
         } else {
             //forca selecao para vazio, limpando quadro de parametros

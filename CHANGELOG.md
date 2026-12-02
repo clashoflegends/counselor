@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- At turn 0 in custom-package games, the Nations tab shows allies' loaded package orders and their parameters, using the same read-only order view as allied characters.
+
 - City development highlights growth opportunities with one contour: white up to Metropolis, green up to Burgh, and optional amber up to Town. It uses visible cities and known powers, includes empty-land planning and an explicit SNA preview, and explains ownership and blockers on hover. The map dropdown includes Town-only growth and remembers that choice; nation planning selectors appear only when useful.
 
 - Review hides optional recruitment weapon/armour shortages by default. Enable them with a checkbox that remembers your preference; required recruitment-material warnings remain visible, and the summary counts hidden findings.
