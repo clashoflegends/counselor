@@ -59,6 +59,8 @@ public class LocalConverter implements Serializable {
         StringRet ret = new StringRet();
         //City
         ret.add(CidadeConverter.getInfo(local.getCidade()));
+        String development = CityDevelopmentText.describe(CityDevelopment.getCurrent(), local);
+        if (!development.isEmpty()) ret.add(development);
         //"Local : @ 3103 em Planície O Clima é Polar"
         ret.add(String.format(labels.getString("TERRENO.CLIMA"),
                 local.getTerreno().getNome(),

@@ -171,7 +171,8 @@ class ReviewLabelFormatTest {
             assertEquals(1, specifiers(text), "a count of hidden actors: " + text);
             assertDoesNotThrow(() -> String.format(text, 12), text);
         }
-        for (String key : new String[]{"REVIEW.FILTER.OPENSLOTS", "REVIEW.FILTER.OPENSLOTS.HINT"}) {
+        for (String key : new String[]{"REVIEW.FILTER.OPENSLOTS", "REVIEW.FILTER.OPENSLOTS.HINT",
+            "REVIEW.FILTER.EQUIPMENT", "REVIEW.FILTER.EQUIPMENT.HINT"}) {
             for (String text : everyTranslationOf(key)) {
                 assertEquals(0, specifiers(text), key + " takes no arguments: " + text);
             }
@@ -188,7 +189,7 @@ class ReviewLabelFormatTest {
      */
     @Test
     void anEmptyListNeverReadsAsCleanWhileRowsAreHidden() {
-        assertEquals("REVIEW.ONLYOPEN", TurnReviewDialog.summaryKey(0, 7, false));
+        assertEquals("REVIEW.ONLYHIDDEN", TurnReviewDialog.summaryKey(0, 7, false));
         assertEquals("REVIEW.EMPTY", TurnReviewDialog.summaryKey(0, 0, false));
         assertEquals("REVIEW.COUNT", TurnReviewDialog.summaryKey(3, 7, false));
         assertEquals("REVIEW.FAILED", TurnReviewDialog.summaryKey(0, 0, true),
@@ -208,6 +209,47 @@ class ReviewLabelFormatTest {
             final boolean expected = kind == Kind.OPEN_SLOT || kind == Kind.OPEN_PACKAGE;
             assertEquals(expected, TurnReviewDialog.isOpenSlot(kind),
                     kind + " on the wrong side of the filter");
+        }
+    }
+
+    @Test
+    void equipmentFilterNeverHidesRequiredResourcesOrOtherFindings() {
+        for (Kind kind : Kind.values()) {
+            for (boolean openSlots : new boolean[]{false, true}) {
+                for (boolean equipment : new boolean[]{false, true}) {
+                    boolean expected = (openSlots || !TurnReviewDialog.isOpenSlot(kind))
+                            && (equipment || kind != Kind.RECRUIT_EQUIPMENT);
+                    assertEquals(expected, TurnReviewDialog.isVisible(kind, openSlots, equipment), kind.toString());
+                }
+            }
+        }
+    }
+
+    @Test
+    void optionalEquipmentDefaultsOffAndUsesTheStoredPreference() {
+        var settings = SettingsManager.getInstance();
+        String key = TurnReviewDialog.SHOW_OPTIONAL_EQUIPMENT;
+        String previous = settings.getConfig(key, null);
+        try {
+            settings.removeConfig(key);
+            assertEquals(false, TurnReviewDialog.showOptionalEquipment());
+            settings.setConfig(key, "1");
+            assertEquals(true, TurnReviewDialog.showOptionalEquipment());
+            settings.setConfig(key, "0");
+            assertEquals(false, TurnReviewDialog.showOptionalEquipment());
+        } finally {
+            if (previous == null) settings.removeConfig(key);
+            else settings.setConfig(key, previous);
+        }
+    }
+
+    @Test
+    void filteredSummariesFormatInEveryLanguage() {
+        for (String key : new String[]{"REVIEW.ONLYHIDDEN", "REVIEW.HIDDENCOUNT"}) {
+            for (String text : everyTranslationOf(key)) {
+                assertEquals(1, specifiers(text));
+                assertDoesNotThrow(() -> String.format(text, 3));
+            }
         }
     }
 }

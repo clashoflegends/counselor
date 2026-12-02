@@ -90,6 +90,8 @@ public class MapaControler extends ControlBase implements Serializable, ItemList
     private Local rangeOutlineOrigem;
     private int rangeOutlineRange;
     private Shape rangeOutlineShape;
+    private model.Nacao cityDevelopmentNation;
+    private boolean cityDevelopmentPreview;
     private RadialMenu rmActive;
     private MapMenuManager mapMenuManager;
     private DialogHexView hexView;
@@ -102,6 +104,10 @@ public class MapaControler extends ControlBase implements Serializable, ItemList
     public final void initialize(JPanel form) {
         this.jogadorAtivo = WorldFacadeCounselor.getInstance().getPartida().getJogadorAtivo();
         listFactory = new ListFactory();
+        cityDevelopmentNation = null;
+        cityDevelopmentPreview = false;
+        control.services.CityDevelopment.setCurrent(null);
+        if (getTabGui() != null) getTabGui().setCityDevelopment(null);
         clearRangeOutline(); // reused across EGF loads (MainResultWindowGui), so drop the previous world's border
         if (getTabGui() != null) {
             getTabGui().setDistanceRings(List.of());
@@ -343,7 +349,44 @@ public class MapaControler extends ControlBase implements Serializable, ItemList
     }
 
     public BufferedImage getMap() {
-        return mapaManager.printMapaGeral(listFactory.listLocais().values(), listFactory.listPersonagens(), getJogadorAtivo());
+        BufferedImage image = mapaManager.printMapaGeral(listFactory.listLocais().values(), listFactory.listPersonagens(), getJogadorAtivo());
+        var coverage = control.services.CityDevelopment.getCurrent();
+        if (coverage != null) {
+            var graphics = image.createGraphics();
+            new gui.services.CityDevelopmentOverlay(coverage).paint(graphics, 1);
+            graphics.dispose();
+            return gui.services.CityDevelopmentOverlay.withLegend(image, coverage);
+        }
+        return image;
+    }
+
+    public void setCityDevelopmentProfile(model.Nacao nation, boolean preview) {
+        cityDevelopmentNation = nation;
+        cityDevelopmentPreview = preview;
+        refreshCityDevelopment();
+    }
+
+    public java.util.List<model.Nacao> cityDevelopmentPlanningNations(boolean preview) {
+        return control.services.CityDevelopment.planningNations(WorldFacadeCounselor.getInstance().getPartida(),
+                listFactory.listLocais(), getJogadorAtivo(), preview);
+    }
+
+    public void refreshCityDevelopment() {
+        if (getTabGui() == null) return;
+        var coverage = SettingsManager.getInstance().isConfig("showCityCap", "1", "0")
+                ? control.services.CityDevelopment.compute(WorldFacadeCounselor.getInstance().getPartida(),
+                        listFactory.listLocais(), getJogadorAtivo(), cityDevelopmentNation, cityDevelopmentPreview)
+                : null;
+        control.services.CityDevelopment.setCurrent(coverage);
+        getTabGui().setCityDevelopment(coverage);
+    }
+
+    public String cityDevelopmentTooltip(Point displayPoint) {
+        var coverage = control.services.CityDevelopment.getCurrent();
+        if (coverage == null) return null;
+        Local hex = mapaManager.doPositionToCoord(scaleClick(displayPoint));
+        String text = control.services.CityDevelopmentText.describe(coverage, hex);
+        return text.isEmpty() ? null : control.services.CityDevelopmentText.html(text);
     }
 
     public MainMapaGui getTabGui() {
@@ -690,12 +733,14 @@ public class MapaControler extends ControlBase implements Serializable, ItemList
                 // the map colour buttons in Settings all fire this; re-read ours so a colour change
                 // applies at once instead of waiting for the next parameter-panel rebuild
                 tabGui.setRangeOutlineColor(getRangeOutlineColor());
+                refreshCityDevelopment();
                 break;
             case DispatchManager.ACTIONS_MAP_REDRAW:
                 tabGui.doActionsOnMap(this.printActionsOnMap());
                 refreshScoutOverlay();
                 refreshConvergeOverlay();
                 refreshThreatOverlay();
+                refreshCityDevelopment();
 //                if (SettingsManager.getInstance().isConfig("drawPcPath", "1", "1") || SettingsManager.getInstance().isConfig("drawPcPath", "3", "1")) {
 //                    tabGui.doActionsOnMap(this.printActionsOnMap());
 //                } else {

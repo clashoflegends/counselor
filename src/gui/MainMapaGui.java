@@ -88,6 +88,12 @@ public final class MainMapaGui extends javax.swing.JPanel implements Serializabl
         doMapa(mapaControl.printMapaGeral());
         this.mapaLabel.addMouseMotionListener(new MapaDragListener(this));
         this.mapaLabel.addMouseListener(mapaControl);
+        this.mapaLabel.addMouseMotionListener(new java.awt.event.MouseMotionAdapter() {
+            @Override public void mouseMoved(java.awt.event.MouseEvent event) {
+                mapaLabel.setToolTipText(mapaControl.cityDevelopmentTooltip(event.getPoint()));
+            }
+        });
+        mapaControl.refreshCityDevelopment();
         installZoomControls();
         setTag();
         getJlTag().setVisible(false);
@@ -641,6 +647,11 @@ public final class MainMapaGui extends javax.swing.JPanel implements Serializabl
 
     public void setDistanceRings(java.util.List<gui.services.HexDistanceRings.Ring> rings) {
         mapIcon.setDistanceRings(rings);
+        this.mapaLabel.repaint();
+    }
+
+    public void setCityDevelopment(control.services.CityDevelopment.Coverage coverage) {
+        mapIcon.setCityDevelopment(coverage);
         this.mapaLabel.repaint();
     }
 

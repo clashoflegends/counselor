@@ -74,6 +74,7 @@ public final class TurnReviewDialog extends JDialog {
      * already decided not to read.
      */
     public static final String SHOW_OPEN_SLOTS = "reviewShowOpenSlots";
+    public static final String SHOW_OPTIONAL_EQUIPMENT = "reviewShowOptionalEquipment";
 
     private final transient BundleManager labels;
     private final transient MainDadosGui dados;
@@ -100,7 +101,7 @@ public final class TurnReviewDialog extends JDialog {
         AppIcon.applyTo(this);
         setTitle(tx("REVIEW.TITLE", "Review turn"));
 
-        applyFilter(showOpenSlots());
+        applyFilter(showOpenSlots(), showOptionalEquipment());
         this.table = buildTable();
         final JScrollPane scroll = new JScrollPane(table);
         scroll.getVerticalScrollBar().setUnitIncrement(16);
@@ -119,20 +120,23 @@ public final class TurnReviewDialog extends JDialog {
         showSlots.setToolTipText(tx("REVIEW.FILTER.OPENSLOTS.HINT",
                 "Early in a turn almost every actor is unplanned, and those rows bury the ones worth reading."));
         showSlots.setBorder(BorderFactory.createEmptyBorder(0, 12, 6, 12));
-        showSlots.addActionListener(e -> {
-            SettingsManager.getInstance().setConfig(SHOW_OPEN_SLOTS,
-                    showSlots.isSelected() ? "1" : "0");
-            SettingsManager.getInstance().doConfigSave(SHOW_OPEN_SLOTS);
-            applyFilter(showSlots.isSelected());
-            ((AbstractTableModel) table.getModel()).fireTableDataChanged();
-            updateDetail();
-            summary.setText(summaryText());
-        });
+        final JCheckBox showEquipment = new JCheckBox(tx("REVIEW.FILTER.EQUIPMENT",
+                "Show optional equipment shortages"), showOptionalEquipment());
+        showEquipment.setToolTipText(tx("REVIEW.FILTER.EQUIPMENT.HINT",
+                "Show shortages that may reduce weapons or armour quality. Required recruitment materials are always checked."));
+        showEquipment.setBorder(BorderFactory.createEmptyBorder(0, 12, 6, 12));
+        showSlots.addActionListener(e -> updateFilter(SHOW_OPEN_SLOTS, showSlots.isSelected(),
+                showSlots.isSelected(), showEquipment.isSelected()));
+        showEquipment.addActionListener(e -> updateFilter(SHOW_OPTIONAL_EQUIPMENT, showEquipment.isSelected(),
+                showSlots.isSelected(), showEquipment.isSelected()));
 
         final JPanel north = new JPanel(new BorderLayout());
         north.add(summary, BorderLayout.NORTH);
         final JPanel below = new JPanel(new BorderLayout());
-        below.add(showSlots, BorderLayout.NORTH);
+        final JPanel filters = new JPanel(new java.awt.GridLayout(0, 1));
+        filters.add(showSlots);
+        filters.add(showEquipment);
+        below.add(filters, BorderLayout.NORTH);
         below.add(hint, BorderLayout.SOUTH);
         north.add(below, BorderLayout.SOUTH);
 
@@ -249,6 +253,25 @@ public final class TurnReviewDialog extends JDialog {
         return "1".equals(SettingsManager.getInstance().getConfig(SHOW_OPEN_SLOTS, "0"));
     }
 
+    public static boolean showOptionalEquipment() {
+        return "1".equals(SettingsManager.getInstance().getConfig(SHOW_OPTIONAL_EQUIPMENT, "0"));
+    }
+
+    private void updateFilter(String key, boolean selected, boolean withOpenSlots, boolean withEquipment) {
+        SettingsManager.getInstance().setConfig(key, selected ? "1" : "0");
+        SettingsManager.getInstance().doConfigSave(key);
+        applyFilter(withOpenSlots, withEquipment);
+        table.clearSelection();
+        ((AbstractTableModel) table.getModel()).fireTableDataChanged();
+        updateDetail();
+        summary.setText(summaryText());
+    }
+
+    public static boolean isVisible(TurnReview.Kind kind, boolean withOpenSlots, boolean withEquipment) {
+        return (withOpenSlots || !isOpenSlot(kind))
+                && (withEquipment || kind != TurnReview.Kind.RECRUIT_EQUIPMENT);
+    }
+
     /**
      * An "I have not planned this one yet" row, as opposed to something that will go wrong.
      *
@@ -275,13 +298,13 @@ public final class TurnReviewDialog extends JDialog {
         if (visible > 0) {
             return "REVIEW.COUNT";
         }
-        return hidden > 0 ? "REVIEW.ONLYOPEN" : "REVIEW.EMPTY";
+        return hidden > 0 ? "REVIEW.ONLYHIDDEN" : "REVIEW.EMPTY";
     }
 
-    private void applyFilter(boolean withOpenSlots) {
+    private void applyFilter(boolean withOpenSlots, boolean withEquipment) {
         visible.clear();
         for (Finding f : findings) {
-            if (withOpenSlots || !isOpenSlot(f.getKind())) {
+            if (isVisible(f.getKind(), withOpenSlots, withEquipment)) {
                 visible.add(f);
             }
         }
@@ -305,9 +328,9 @@ public final class TurnReviewDialog extends JDialog {
             case "REVIEW.FAILED":
                 return tx("REVIEW.FAILED", "The review could not be completed, so this list is not "
                         + "a clean bill of health.");
-            case "REVIEW.ONLYOPEN":
-                return String.format(tx("REVIEW.ONLYOPEN",
-                        "Nothing to flag except %s actors with nothing entered yet."), hidden);
+            case "REVIEW.ONLYHIDDEN":
+                return String.format(tx("REVIEW.ONLYHIDDEN",
+                        "No findings shown; %s hidden by filters."), hidden);
             case "REVIEW.EMPTY":
                 return String.format(
                         tx("REVIEW.EMPTY", "Nothing to flag. %s orders across %s actors."),
@@ -317,7 +340,7 @@ public final class TurnReviewDialog extends JDialog {
                         tx("REVIEW.COUNT", "%s to look at, across %s orders and %s actors."),
                         visible.size(), orderCount, actorCount);
                 return hidden == 0 ? ret : ret + " " + String.format(
-                        tx("REVIEW.HIDDEN", "(%s unplanned actors hidden.)"), hidden);
+                        tx("REVIEW.HIDDENCOUNT", "(%s findings hidden by filters.)"), hidden);
         }
     }
 

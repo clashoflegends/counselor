@@ -31,21 +31,29 @@ class RecruitmentReviewWindowTest {
                 findingCtor.setAccessible(true);
                 rows.add(findingCtor.newInstance(TurnReview.Level.INFO,TurnReview.Kind.OPEN_SLOT,
                         f.actors.get(0),-1,new String[]{"Open actor"}));
+                rows.add(findingCtor.newInstance(TurnReview.Level.INFO,TurnReview.Kind.RECRUIT_EQUIPMENT,
+                        f.actors.get(0),0,new String[]{"City","Bronze","10","10","0"}));
                 var ctor=TurnReviewDialog.class.getDeclaredConstructor(Window.class,MainDadosGui.class,
                         BundleManager.class,List.class,int.class,int.class,boolean.class);
                 ctor.setAccessible(true);
                 dialog=ctor.newInstance(null,null,SettingsManager.getInstance().getBundleManager(),rows,2,2,false);
                 JTable table=(JTable)field(dialog,"table"); JTextArea detail=(JTextArea)field(dialog,"detail");
-                Method filter=TurnReviewDialog.class.getDeclaredMethod("applyFilter",boolean.class); filter.setAccessible(true);
-                filter.invoke(dialog,true); ((AbstractTableModel)table.getModel()).fireTableDataChanged();
+                Method filter=TurnReviewDialog.class.getDeclaredMethod("applyFilter",boolean.class,boolean.class); filter.setAccessible(true);
+                filter.invoke(dialog,true,true); ((AbstractTableModel)table.getModel()).fireTableDataChanged();
                 table.getRowSorter().toggleSortOrder(3);
                 int view=table.convertRowIndexToView(0); table.setRowSelectionInterval(view,view);
                 assertEquals(table.getValueAt(view,3),detail.getText());
                 assertTrue(detail.getLineWrap()); assertTrue(detail.getWrapStyleWord());
-                int openView=table.convertRowIndexToView(rows.size()-1); table.setRowSelectionInterval(openView,openView);
+                int openView=table.convertRowIndexToView(rows.size()-2); table.setRowSelectionInterval(openView,openView);
                 assertTrue(detail.getText().contains("Open actor"));
-                filter.invoke(dialog,false); ((AbstractTableModel)table.getModel()).fireTableDataChanged();
+                filter.invoke(dialog,false,true); ((AbstractTableModel)table.getModel()).fireTableDataChanged();
                 assertEquals("",detail.getText(),"hidden findings must not leave stale selected details");
+                assertEquals(2,table.getRowCount(),"required capacity and optional equipment are both visible");
+                int equipmentView=table.convertRowIndexToView(1); table.setRowSelectionInterval(equipmentView,equipmentView);
+                assertTrue(detail.getText().contains("Bronze"));
+                filter.invoke(dialog,false,false); ((AbstractTableModel)table.getModel()).fireTableDataChanged();
+                assertEquals(1,table.getRowCount(),"required capacity remains after optional equipment is hidden");
+                assertEquals("",detail.getText());
                 assertNotNull(table.getActionMap().get("review-jump"));
                 assertTrue(dialog.getWidth()<1920); assertTrue(dialog.getHeight()<1040);
             } catch(Exception ex) { throw new RuntimeException(ex); }

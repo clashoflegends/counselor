@@ -85,7 +85,18 @@ class RecruitmentReviewTest {
         f.recruit(10,"FE","FE"); var rows=f.run();
         assertEquals(0,count(rows,Kind.RECRUIT_MATERIAL));
         assertArrayEquals(new String[]{"City","FE","10","10","15"},first(rows,Kind.RECRUIT_EQUIPMENT).getArgs());
+        assertEquals(control.services.TurnReview.Level.INFO, first(rows,Kind.RECRUIT_EQUIPMENT).getLevel());
         assertEquals(0,count(rows,Kind.RECRUIT_CAPACITY));
+    }
+
+    @Test void hidingEquipmentStillShowsRequiredMaterialsForTheSameResource() {
+        Fixture f=new Fixture(); ability(f.troop,";TEI10;",10); f.city.setEstoque(f.products[2],5);
+        f.recruit(10,"FE","FE"); var rows=f.run();
+        assertEquals(1, count(rows, Kind.RECRUIT_EQUIPMENT));
+        var visible = rows.stream().filter(row -> gui.services.TurnReviewDialog.isVisible(row.getKind(), false, false)).toList();
+        assertEquals(0, count(visible, Kind.RECRUIT_EQUIPMENT));
+        assertEquals(1, count(visible, Kind.RECRUIT_MATERIAL));
+        assertEquals(control.services.TurnReview.Level.WARN, first(visible, Kind.RECRUIT_MATERIAL).getLevel());
     }
 
     @Test void capitalWaiverAndWoodDiscountAreIncluded() {

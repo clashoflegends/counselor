@@ -208,7 +208,7 @@ public final class RecruitmentReview {
                     b.city.getNome(), product.getNome(), Long.toString(b.recruit[i]), Integer.toString(stock));
             long afterRecruit = Math.max(0, stock - b.recruit[i]);
             if (b.weapons[i] + b.armour[i] > afterRecruit) {
-                add(out, Level.WARN, Kind.RECRUIT_EQUIPMENT, b.actor, b.slot,
+                add(out, Level.INFO, Kind.RECRUIT_EQUIPMENT, b.actor, b.slot,
                         b.city.getNome(), product.getNome(), Long.toString(b.weapons[i]),
                         Long.toString(b.armour[i]), Long.toString(afterRecruit));
             }

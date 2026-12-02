@@ -48,6 +48,8 @@ public class MainResultWindowGui extends javax.swing.JPanel implements Serializa
     private javax.swing.JButton jbFind;   // quick-search entry point, built in code (not the .form)
     private javax.swing.JButton jbOverlayStyle; // map overlay style menu, built in code (not the .form)
     private javax.swing.JButton jbReview; // turn review, built in code (not the .form)
+    private java.util.List<model.Nacao> cityDevelopmentNations = java.util.List.of();
+    private boolean cityDevelopmentControlsLoading;
 
     private final SettingsManager settingsManager;
 
@@ -60,6 +62,7 @@ public class MainResultWindowGui extends javax.swing.JPanel implements Serializa
         this.settingsManager = SettingsManager.getInstance();
         initComponents();
         applyToolbarIcons(); // swap the .form raster toolbar icons for crisp, theme-aware SVG icons
+        initCityDevelopmentControls();
         doConfigStatusBar();
         statusLabel.setToolTipText(gui.services.Feedback.text("status"));
         statusLabel.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
@@ -224,6 +227,7 @@ public class MainResultWindowGui extends javax.swing.JPanel implements Serializa
      * buttons keep the bar/area/pie split.
      */
     private void applyToolbarIcons() {
+        toggleShowCityCap.setIcon(svgIcon("building-castle"));
         jbOpen.setIcon(svgIcon("folder-open"));
         jbLoad.setIcon(svgIcon("file-import"));
         jbSave.setIcon(svgIcon("device-floppy"));
@@ -385,6 +389,8 @@ public class MainResultWindowGui extends javax.swing.JPanel implements Serializa
         toggleFogWar = new javax.swing.JToggleButton();
         toggleScouts = new javax.swing.JToggleButton();
         toggleDisplayPortrait = new javax.swing.JToggleButton();
+        cityDevelopmentNationCombo = new javax.swing.JComboBox<>();
+        cityDevelopmentStateCombo = new javax.swing.JComboBox<>();
         filler3 = new javax.swing.Box.Filler(new java.awt.Dimension(0, 0), new java.awt.Dimension(0, 0), new java.awt.Dimension(32767, 0));
         jbHexview = new javax.swing.JButton();
         jbConfigs = new javax.swing.JButton();
@@ -603,7 +609,7 @@ public class MainResultWindowGui extends javax.swing.JPanel implements Serializa
 
         togglePathResources.setIcon(new javax.swing.ImageIcon(getClass().getResource("/images/write-document-20x20.png"))); // NOI18N
         togglePathResources.setSelected(isResourcePathSelected());
-        togglePathResources.setToolTipText(bundle.getString("SETTINGS.MAP.RESOURCEPATH.TOOLTIP")); // NOI18N
+        togglePathResources.setToolTipText(bundle.getString("SETTINGS.MAP.PCPATH.TOOLTIP")); // NOI18N
         togglePathResources.setActionCommand("drawPathResources");
         togglePathResources.setEnabled(false);
         togglePathResources.setFocusable(false);
@@ -651,6 +657,12 @@ public class MainResultWindowGui extends javax.swing.JPanel implements Serializa
         toggleDisplayPortrait.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
         toggleDisplayPortrait.setVerticalTextPosition(javax.swing.SwingConstants.BOTTOM);
         jToolBar2.add(toggleDisplayPortrait);
+
+        cityDevelopmentNationCombo.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
+        jToolBar2.add(cityDevelopmentNationCombo);
+
+        cityDevelopmentStateCombo.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
+        jToolBar2.add(cityDevelopmentStateCombo);
 
         jToolBar1.add(jToolBar2);
         jToolBar1.add(filler3);
@@ -795,6 +807,8 @@ public class MainResultWindowGui extends javax.swing.JPanel implements Serializa
     }//GEN-LAST:event_splitMainPanelPropertyChange
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JComboBox<String> cityDevelopmentNationCombo;
+    private javax.swing.JComboBox<String> cityDevelopmentStateCombo;
     private javax.swing.Box.Filler filler1;
     private javax.swing.Box.Filler filler2;
     private javax.swing.Box.Filler filler3;
@@ -886,6 +900,7 @@ public class MainResultWindowGui extends javax.swing.JPanel implements Serializa
         //   MapaControler mapaControl = new MapaControler(this);
         WorldFacadeCounselor.getInstance().setMapaControler(mapaControl);
         MainMapaGui mapaGui = new MainMapaGui();
+        resetCityDevelopmentControls();
         //Monta área do mapa
         this.splitMainPanel.setRightComponent(mapaGui);
         // Monta tabbed panel para dados
@@ -1345,7 +1360,88 @@ public class MainResultWindowGui extends javax.swing.JPanel implements Serializa
     }
 
     public boolean isShowCityCapSelected() {
-        return settingsManager.getConfig("showCityCap", "1").equals("1");
+        return settingsManager.getConfig("showCityCap", "0").equals("1");
+    }
+
+    private void initCityDevelopmentControls() {
+        toggleShowCityCap.getAccessibleContext().setAccessibleName(labels.getString("CITYDEV.TITLE"));
+        cityDevelopmentNationCombo.setToolTipText(labels.getString("CITYDEV.PROFILE.HINT"));
+        cityDevelopmentStateCombo.setToolTipText(labels.getString("CITYDEV.STATE.HINT"));
+        cityDevelopmentNationCombo.getAccessibleContext().setAccessibleName(labels.getString("CITYDEV.PROFILE.HINT"));
+        cityDevelopmentStateCombo.getAccessibleContext().setAccessibleName(labels.getString("CITYDEV.STATE.HINT"));
+        cityDevelopmentNationCombo.setMaximumSize(new java.awt.Dimension(180,
+                cityDevelopmentNationCombo.getPreferredSize().height));
+        cityDevelopmentStateCombo.setMaximumSize(new java.awt.Dimension(240,
+                cityDevelopmentStateCombo.getPreferredSize().height));
+        cityDevelopmentNationCombo.addActionListener(e -> applyCityDevelopmentProfile());
+        cityDevelopmentStateCombo.addActionListener(e -> {
+            if (cityDevelopmentControlsLoading) return;
+            String includeTowns = cityDevelopmentStateCombo.getSelectedIndex() % 2 == 1 ? "1" : "0";
+            settingsManager.setConfig(gui.services.CityDevelopmentOverlay.SHOW_TOWNS, includeTowns);
+            settingsManager.doConfigSave(gui.services.CityDevelopmentOverlay.SHOW_TOWNS);
+            refreshCityDevelopmentProfiles(true);
+            applyCityDevelopmentProfile();
+        });
+        toggleShowCityCap.addActionListener(e -> {
+            if (toggleShowCityCap.isSelected()) {
+                refreshCityDevelopmentProfiles(true);
+                applyCityDevelopmentProfile();
+            }
+            updateCityDevelopmentControlsVisibility();
+        });
+        cityDevelopmentNationCombo.setVisible(false);
+        cityDevelopmentStateCombo.setVisible(false);
+    }
+
+    private void resetCityDevelopmentControls() {
+        cityDevelopmentControlsLoading = true;
+        try {
+            boolean setup = WorldFacadeCounselor.getInstance().getPartida().getTurno() == 0;
+            String[] choices = setup ? new String[]{
+                labels.getString("CITYDEV.CURRENT"), labels.getString("CITYDEV.CURRENT.TOWNS"),
+                labels.getString("CITYDEV.PREVIEW"), labels.getString("CITYDEV.PREVIEW.TOWNS")
+            } : new String[]{labels.getString("CITYDEV.CURRENT"), labels.getString("CITYDEV.CURRENT.TOWNS")};
+            cityDevelopmentStateCombo.setModel(new javax.swing.DefaultComboBoxModel<>(choices));
+            cityDevelopmentStateCombo.setSelectedIndex(gui.services.CityDevelopmentOverlay.showTowns() ? 1 : 0);
+            cityDevelopmentStateCombo.setEnabled(true);
+        } finally { cityDevelopmentControlsLoading = false; }
+        refreshCityDevelopmentProfiles(false);
+        updateCityDevelopmentControlsVisibility();
+        applyCityDevelopmentProfile();
+    }
+
+    private void updateCityDevelopmentControlsVisibility() {
+        boolean visible = toggleShowCityCap.isSelected() && WorldFacadeCounselor.getInstance().getMapaControler() != null;
+        cityDevelopmentNationCombo.setVisible(visible && !cityDevelopmentNations.isEmpty());
+        cityDevelopmentStateCombo.setVisible(visible);
+        jToolBar2.revalidate();
+        jToolBar2.repaint();
+    }
+
+    private void refreshCityDevelopmentProfiles(boolean preserveSelection) {
+        var map = WorldFacadeCounselor.getInstance().getMapaControler();
+        if (map == null) return;
+        int oldIndex = cityDevelopmentNationCombo.getSelectedIndex() - 1;
+        model.Nacao selected = preserveSelection && oldIndex >= 0 && oldIndex < cityDevelopmentNations.size()
+                ? cityDevelopmentNations.get(oldIndex) : null;
+        cityDevelopmentControlsLoading = true;
+        try {
+            cityDevelopmentNations = map.cityDevelopmentPlanningNations(cityDevelopmentStateCombo.getSelectedIndex() >= 2);
+            cityDevelopmentNationCombo.removeAllItems();
+            cityDevelopmentNationCombo.addItem(labels.getString("CITYDEV.ORDINARY"));
+            for (var nation : cityDevelopmentNations) cityDevelopmentNationCombo.addItem(nation.getNome());
+            cityDevelopmentNationCombo.setSelectedIndex(selected == null ? 0 : cityDevelopmentNations.indexOf(selected) + 1);
+        } finally { cityDevelopmentControlsLoading = false; }
+        updateCityDevelopmentControlsVisibility();
+    }
+
+    private void applyCityDevelopmentProfile() {
+        if (cityDevelopmentControlsLoading) return;
+        var map = WorldFacadeCounselor.getInstance().getMapaControler();
+        if (map == null) return;
+        int index = cityDevelopmentNationCombo.getSelectedIndex() - 1;
+        model.Nacao nation = index >= 0 && index < cityDevelopmentNations.size() ? cityDevelopmentNations.get(index) : null;
+        map.setCityDevelopmentProfile(nation, cityDevelopmentStateCombo.getSelectedIndex() >= 2);
     }
 
     public JToggleButton getFogOfWar() {

@@ -99,6 +99,7 @@ public class ScaledMapIcon implements Icon {
     private Color rangeColor = RANGE_COLOR_DEFAULT;
     private Color rangeHalo = haloFor(RANGE_COLOR_DEFAULT);
     private List<HexDistanceRings.Ring> distanceRings = List.of();
+    private CityDevelopmentOverlay cityDevelopment;
     // Scout footprints, 1x vector for the same reason the range border is: the actions bitmap is
     // upscaled bicubically, which smears a thin outline at any zoom above 1.
     private List<Shape> scoutMine = Collections.emptyList();
@@ -130,6 +131,10 @@ public class ScaledMapIcon implements Icon {
 
     public void setDistanceRings(List<HexDistanceRings.Ring> rings) {
         distanceRings = rings == null ? List.of() : List.copyOf(rings);
+    }
+
+    public void setCityDevelopment(control.services.CityDevelopment.Coverage coverage) {
+        cityDevelopment = coverage == null ? null : new CityDevelopmentOverlay(coverage);
     }
 
     /**
@@ -224,6 +229,7 @@ public class ScaledMapIcon implements Icon {
             // order, so the scout rings and the converging-move markers draw over it. It does not
             // get under the order paths - those are in the actions bitmap, composited just above,
             // so a band crossing one draws over it.
+            if (cityDevelopment != null) cityDevelopment.paint(g2, zoom);
             paintThreat(g2);
             paintScouts(g2);
             paintConverging(g2);

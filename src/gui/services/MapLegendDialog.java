@@ -40,6 +40,11 @@ public final class MapLegendDialog extends JDialog {
     // Categories and rows are deliberately generic (variant-independent); army icons are per-nation so
     // they are summarised in one row rather than enumerated.
     private static final String[][] ROWS = {
+        {"CITYDEV.TITLE", "", "CITYDEV.METROPOLIS", "Metropolis", "CITYDEV.LEGEND.M", "White: potential up to Metropolis."},
+        {"CITYDEV.TITLE", "", "CITYDEV.BURGH", "Burgh", "CITYDEV.LEGEND.B", "Green: up to Burgh. Amber: up to Town (optional)."},
+        {"CITYDEV.TITLE", "", "CITYDEV.OWNERSHIP", "Ownership", "CITYDEV.LEGEND.REL", "Ownership appears in hover details; contours show growth opportunities only."},
+        {"CITYDEV.TITLE", "", "CITYDEV.PREVIEW", "Entered SNA preview", "CITYDEV.LEGEND.PREVIEW", "Projected sizes are explained on hover. Simultaneous improvements may conflict."},
+        {"CITYDEV.TITLE", "", "CITYDEV.REL.EMPTY", "Empty land", "CITYDEV.LEGEND.EMPTY", "Faint regions show empty-land potential when proximity limits apply; no owner is assigned."},
         {"MAPLEGEND.CAT.TERRAIN", "/images/mapa/hex_mar.png", "MAPLEGEND.SEA", "Sea", "MAPLEGEND.SEA.D", "Deep water - only ships cross"},
         {"MAPLEGEND.CAT.TERRAIN", "/images/mapa/hex_costa.png", "MAPLEGEND.COAST", "Coast", "MAPLEGEND.COAST.D", "Coastal water"},
         {"MAPLEGEND.CAT.TERRAIN", "/images/mapa/hex_litoral.png", "MAPLEGEND.LITTORAL", "Littoral", "MAPLEGEND.LITTORAL.D", "Shallows along the shore"},
