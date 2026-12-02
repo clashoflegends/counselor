@@ -1,17 +1,26 @@
 # What's New in Counselor
 
-## Unreleased
+## 02-DEC-2026 - v2.1.950
 
-- At turn 0 in custom-package games, the Nations tab shows allies' loaded package orders and their parameters, using the same read-only order view as allied characters.
+### Plan city growth and map distances
 
 - City development highlights growth opportunities with one contour: white up to Metropolis, green up to Burgh, and optional amber up to Town. It uses visible cities and known powers, includes empty-land planning and an explicit SNA preview, and explains ownership and blockers on hover. The map dropdown includes Town-only growth and remembers that choice; nation planning selectors appear only when useful.
+- The map's radial Range command draws colored hex-edge contours at 8, 12, 16, 20 and 24 hexes instead of numbered markers. Contrasting outlines stay readable across map styles and night mode.
 
+### Coordinate orders with less noise
+
+- At turn 0 in custom-package games, the Nations tab shows allies' loaded package orders and their parameters, using the same read-only order view as allied characters.
 - Review hides optional recruitment weapon/armour shortages by default. Enable them with a checkbox that remembers your preference; required recruitment-material warnings remain visible, and the summary counts hidden findings.
+- City threat tooltips identify unnamed armies in your selected language and show each army's known hex, including in older turn files.
+
+### Fixes
 
 - The Windows system theme uses non-native tab drawing to avoid a native-theme crash. Tabs may look slightly different; other themes keep their existing tab style.
 - Order dropdowns skip selection when there are no candidates.
-- City threat tooltips identify unnamed armies in your selected language and show each army's known hex, including in older turn files.
-- The map's radial Range command draws colored hex-edge contours at 8, 12, 16, 20 and 24 hexes instead of numbered markers. Contrasting outlines stay readable across map styles and night mode.
+
+### Website (clashlegends.com)
+
+- Request your team's surrender from My Games when every active teammate agrees. Each player has one vote. Current-turn orders still run before elimination; in a two-team game, the opponent wins. All active players are notified when the surrender is recorded.
 
 ## 30-NOV-2026 - v2.1.949
 
