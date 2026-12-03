@@ -1,5 +1,10 @@
 # What's New in Counselor
 
+## 03-DEC-2026 - v2.1.951
+
+- Did you know? introduces 20 practical topics through passive loading hints and a modeless browser in Help. Browse explanations, follow available links to tools, or hide individual tips from loading; preferences are remembered.
+- Help also provides an offline What's New view and retains About/update access. The loading-hint preference is available in both the browser and Settings.
+
 ## 02-DEC-2026 - v2.1.950
 
 ### Plan city growth and map distances
