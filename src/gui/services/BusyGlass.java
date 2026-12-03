@@ -31,10 +31,17 @@ public class BusyGlass extends JComponent {
 
     private final JRootPane rootPane;
     private final Component previousGlass;
+    private final Runnable onHintPaint;
+    private boolean hintPainted;
 
     private BusyGlass(JRootPane rootPane, String message, boolean showProgress) {
+        this(rootPane, message, showProgress, null, null);
+    }
+
+    BusyGlass(JRootPane rootPane, String message, boolean showProgress, String hint, Runnable onHintPaint) {
         this.rootPane = rootPane;
         this.previousGlass = rootPane.getGlassPane();
+        this.onHintPaint = onHintPaint;
 
         setLayout(new GridBagLayout());
         setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
@@ -49,7 +56,26 @@ public class BusyGlass extends JComponent {
             bar.setIndeterminate(true);
             box.add(bar, BorderLayout.CENTER);
         }
-        box.setPreferredSize(new Dimension(260, showProgress ? 48 : 28));
+        if (hint != null) {
+            int width = Math.min(440, rootPane.getWidth() - 64);
+            JPanel tip = new JPanel(new BorderLayout(0, 4));
+            tip.setOpaque(false);
+            JLabel heading = new JLabel(HintText.text("title"));
+            heading.setFont(heading.getFont().deriveFont(java.awt.Font.BOLD));
+            heading.setForeground(Color.WHITE);
+            javax.swing.JTextArea body = new javax.swing.JTextArea(hint);
+            body.setFont(label.getFont()); body.setForeground(Color.WHITE); body.setOpaque(false);
+            body.setEditable(false); body.setFocusable(false); body.setBorder(null);
+            body.setLineWrap(true); body.setWrapStyleWord(true);
+            body.setSize(width, Short.MAX_VALUE);
+            body.setPreferredSize(new Dimension(width, body.getPreferredSize().height));
+            tip.setBorder(javax.swing.BorderFactory.createEmptyBorder(16, 0, 0, 0));
+            body.getAccessibleContext().setAccessibleName(HintText.text("title"));
+            tip.add(heading, BorderLayout.NORTH); tip.add(body, BorderLayout.CENTER);
+            box.add(tip, BorderLayout.SOUTH);
+        } else {
+            box.setPreferredSize(new Dimension(260, showProgress ? 48 : 28));
+        }
         add(box);
 
         // Swallow input while visible so nothing underneath can be clicked or typed.
@@ -69,6 +95,41 @@ public class BusyGlass extends JComponent {
         g.setColor(new Color(0, 0, 0, 120)); // translucent dim
         g.fillRect(0, 0, getWidth(), getHeight());
         super.paintComponent(g);
+    }
+
+    @Override public void paint(Graphics g) {
+        super.paint(g);
+        if (!hintPainted && onHintPaint != null && isShowing()) {
+            hintPainted = true;
+            SwingUtilities.invokeLater(() -> {
+                try { onHintPaint.run(); }
+                catch (RuntimeException ex) {
+                    org.apache.commons.logging.LogFactory.getLog(BusyGlass.class).warn("Could not record loading hint", ex);
+                }
+            });
+        }
+    }
+
+    /** Passive hint on the existing static opening overlay; no extra wait or automatic window. */
+    public static BusyGlass showWithHint(Component anchor, String message, String hint, Runnable onPaint) {
+        JRootPane root = SwingUtilities.getRootPane(anchor);
+        if (root == null) return null;
+        if (root.getWidth() < 360 || root.getHeight() < 180) return show(anchor, message, false);
+        BusyGlass glass = new BusyGlass(root, message, false, hint, onPaint);
+        root.setGlassPane(glass);
+        glass.setSize(root.getSize());
+        glass.setVisible(true);
+        layoutTree(glass);
+        glass.requestFocusInWindow(); // unchanged busy-overlay input protection
+        glass.paintImmediately(glass.getBounds()); // parsing blocks the next EDT cycle
+        return glass;
+    }
+
+    private static void layoutTree(java.awt.Container container) {
+        container.doLayout();
+        for (Component child : container.getComponents()) {
+            if (child instanceof java.awt.Container nested) layoutTree(nested);
+        }
     }
 
     /**

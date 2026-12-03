@@ -59,6 +59,8 @@ public class DispatchManager implements Serializable {
     public static final int WINDOWS_MINIMIZING = 19;
     public static final int SPLIT_PANE_CHANGED = 20;
     public static final int SHARED_ORDERS_REFRESH = 21;
+    public static final int HINT_PREFERENCES_CHANGED = 22;
+    public static final int HINT_LOADING_PREFERENCE_COMMITTED = 23;
 
     private DispatchManager() {
     }

@@ -43,7 +43,8 @@ public class SettingsControler extends ControlBase implements Serializable, Acti
     private gui.services.Feedback.Progress progressMonitor;
     private final gui.services.SettingsEditSession edits = new gui.services.SettingsEditSession();
 
-    public void cancelEdits() { edits.cancel(); }
+    public void cancelEdits() { edits.cancel(); gui.services.HintUiEvents.preferencesChanged(); }
+    public void acceptExternalHintPreference() { edits.acceptExternalChange(control.services.hints.HintHistory.SHOW_ON_LOAD); }
     private void setConfig(String key, String value) {
         edits.edit(() -> SettingsManager.getInstance().setConfig(key, value));
     }
@@ -65,6 +66,11 @@ public class SettingsControler extends ControlBase implements Serializable, Acti
     private void applyAction(ActionEvent e) {
         String actionCommand = e.getActionCommand();
         switch (actionCommand) {
+            case "showLoadingHints":
+                setConfig(control.services.hints.HintHistory.SHOW_ON_LOAD,
+                        ((JCheckBox) e.getSource()).isSelected() ? "1" : "0");
+                gui.services.HintUiEvents.preferencesChanged();
+                break;
             case "fSaves": {
                 JFileChooser fc = new JFileChooser();
                 fc.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);

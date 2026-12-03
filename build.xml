@@ -11,6 +11,12 @@
     <description>Builds, tests, and runs the project PbmCounselor.</description>
     <import file="nbproject/build-impl.xml"/>
 
+    <!-- Help's offline What's New view uses the same committed player changelog as releases. -->
+    <target name="-post-compile">
+        <mkdir dir="${build.classes.dir}/docs"/>
+        <copy file="CHANGELOG.md" tofile="${build.classes.dir}/docs/CHANGELOG.md"/>
+    </target>
+
     <!-- Re-copy test resources from test/resources/ to the classpath root,
          matching Maven layout so /egf/... resource paths resolve correctly. -->
     <target name="-post-compile-test">

@@ -27,7 +27,12 @@ public class MainSettingsGui extends JPanel {
      */
     private static final BundleManager LABELS = SettingsManager.getInstance().getBundleManager();
 
+    private void refreshHintPreference() {
+        jCheckBox1.setSelected(!"0".equals(settingsManager.getConfig(control.services.hints.HintHistory.SHOW_ON_LOAD, "1")));
+    }
+
     private final SettingsControler settingsControler;
+    private control.support.ControlBase hintPreferenceEvents;
     private final SettingsManager settingsManager;
     private final File currentResultsFile;
     private java.util.function.Supplier<File> currentFileSupplier;
@@ -38,6 +43,12 @@ public class MainSettingsGui extends JPanel {
         this.settingsManager = SettingsManager.getInstance();
         settingsControler = new SettingsControler(this);
         initComponents();
+        jCheckBox1.setText(gui.services.HintText.text("showOnLoad"));
+        jCheckBox1.setActionCommand("showLoadingHints");
+        refreshHintPreference();
+        jCheckBox1.addActionListener(settingsControler);
+        hintPreferenceEvents = gui.services.HintUiEvents.listen(this::refreshHintPreference,
+                settingsControler::acceptExternalHintPreference, false);
         openSaveDir.addActionListener(settingsControler);
         saveDirButton.addActionListener(settingsControler);
         languageComboBox.addActionListener(settingsControler);
@@ -235,6 +246,7 @@ public class MainSettingsGui extends JPanel {
         colorDifficultyCheckBox = new javax.swing.JCheckBox();
         autoDownloadPortraitsCheck = new javax.swing.JCheckBox();
         AutoSaveOnMapPick = new javax.swing.JCheckBox();
+        jCheckBox1 = new javax.swing.JCheckBox();
         mapPanel = new javax.swing.JPanel();
         hexTagStyleLabel = new javax.swing.JLabel();
         armyPathLabel = new javax.swing.JLabel();
@@ -610,6 +622,8 @@ public class MainSettingsGui extends JPanel {
         AutoSaveOnMapPick.setToolTipText(bundle.getString("SETTINGS.GAME.AUTOSAVEONMAPPICK.TOOLTIP")); // NOI18N
         AutoSaveOnMapPick.setActionCommand("autoSaveOnMapPick");
 
+        jCheckBox1.setText("Show hints while loading");
+
         javax.swing.GroupLayout displayPanelLayout = new javax.swing.GroupLayout(displayPanel);
         displayPanel.setLayout(displayPanelLayout);
         displayPanelLayout.setHorizontalGroup(
@@ -623,19 +637,24 @@ public class MainSettingsGui extends JPanel {
                             .addComponent(tableColumnCheckBox)
                             .addComponent(copyOrdersCheckBox)
                             .addComponent(autoMoveCheckBox))
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addGroup(displayPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(keepPopUpCheckBox)
+                            .addGroup(displayPanelLayout.createSequentialGroup()
+                                .addGroup(displayPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                                    .addComponent(copyActionsPopUpCheckBox)
+                                    .addComponent(keepPopUpCheckBox))
+                                .addGap(25, 25, 25)
+                                .addGroup(displayPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                                    .addComponent(fogOfWarCheckBox, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                                    .addComponent(jCheckBox1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
+                            .addGroup(displayPanelLayout.createSequentialGroup()
+                                .addComponent(AutoSaveOnMapPick)
+                                .addGap(0, 0, Short.MAX_VALUE))
                             .addGroup(displayPanelLayout.createSequentialGroup()
                                 .addComponent(minimizeWindowCheckBox)
                                 .addGap(18, 18, 18)
-                                .addComponent(colorDifficultyCheckBox))
-                            .addGroup(displayPanelLayout.createSequentialGroup()
-                                .addComponent(copyActionsPopUpCheckBox)
-                                .addGap(25, 25, 25)
-                                .addComponent(fogOfWarCheckBox))
-                            .addComponent(AutoSaveOnMapPick))
-                        .addGap(41, 41, 41))
+                                .addComponent(colorDifficultyCheckBox, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
+                        .addContainerGap())
                     .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, displayPanelLayout.createSequentialGroup()
                         .addGroup(displayPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                             .addComponent(sortOrdersLabel)
@@ -694,7 +713,8 @@ public class MainSettingsGui extends JPanel {
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                 .addGroup(displayPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.CENTER)
                     .addComponent(copyOrdersCheckBox)
-                    .addComponent(keepPopUpCheckBox))
+                    .addComponent(keepPopUpCheckBox)
+                    .addComponent(jCheckBox1))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                 .addGroup(displayPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(autoMoveCheckBox)
@@ -830,7 +850,7 @@ public class MainSettingsGui extends JPanel {
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(playerPanel, javax.swing.GroupLayout.DEFAULT_SIZE, 533, Short.MAX_VALUE)
-                    .addComponent(mapPanel, javax.swing.GroupLayout.PREFERRED_SIZE, 533, Short.MAX_VALUE)))
+                    .addComponent(mapPanel, javax.swing.GroupLayout.DEFAULT_SIZE, 533, Short.MAX_VALUE)))
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -841,7 +861,7 @@ public class MainSettingsGui extends JPanel {
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(displayPanel, javax.swing.GroupLayout.DEFAULT_SIZE, 337, Short.MAX_VALUE)
-                    .addComponent(mapPanel, javax.swing.GroupLayout.PREFERRED_SIZE, 337, Short.MAX_VALUE)))
+                    .addComponent(mapPanel, javax.swing.GroupLayout.DEFAULT_SIZE, 337, Short.MAX_VALUE)))
         );
     }// </editor-fold>//GEN-END:initComponents
 
@@ -889,6 +909,7 @@ public class MainSettingsGui extends JPanel {
     private javax.swing.JCheckBox hexTagFrameCheckBox;
     private javax.swing.JComboBox hexTagStyleComboBox;
     private javax.swing.JLabel hexTagStyleLabel;
+    private javax.swing.JCheckBox jCheckBox1;
     private javax.swing.JLabel jlPlayerLogin;
     private javax.swing.JCheckBox keepPopUpCheckBox;
     private javax.swing.JComboBox languageComboBox;

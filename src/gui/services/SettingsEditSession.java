@@ -58,6 +58,12 @@ public final class SettingsEditSession {
         }
     }
 
+    /** An explicit commit elsewhere supersedes this view's pending edit, even at the same value. */
+    public void acceptExternalChange(String key) {
+        original.remove(key);
+        lastEdit.remove(key);
+    }
+
     public void cancel() {
         Map<String, String> now = snapshot.get();
         boolean changed = false;

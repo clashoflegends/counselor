@@ -26,6 +26,11 @@
         <sourceDirectory>src</sourceDirectory>
         <resources>
             <resource>
+                <directory>${project.basedir}</directory>
+                <includes><include>CHANGELOG.md</include></includes>
+                <targetPath>docs</targetPath>
+            </resource>
+            <resource>
                 <directory>src</directory>
                 <excludes>
                     <exclude>**/*.java</exclude>

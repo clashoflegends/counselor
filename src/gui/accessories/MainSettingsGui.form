@@ -586,22 +586,30 @@
                               <Component id="copyOrdersCheckBox" alignment="0" min="-2" max="-2" attributes="0"/>
                               <Component id="autoMoveCheckBox" alignment="0" min="-2" max="-2" attributes="0"/>
                           </Group>
-                          <EmptySpace max="32767" attributes="0"/>
+                          <EmptySpace max="-2" attributes="0"/>
                           <Group type="103" groupAlignment="0" attributes="0">
-                              <Component id="keepPopUpCheckBox" alignment="0" min="-2" max="-2" attributes="0"/>
+                              <Group type="102" alignment="0" attributes="0">
+                                  <Group type="103" groupAlignment="0" attributes="0">
+                                      <Component id="copyActionsPopUpCheckBox" alignment="0" min="-2" max="-2" attributes="0"/>
+                                      <Component id="keepPopUpCheckBox" alignment="0" min="-2" max="-2" attributes="0"/>
+                                  </Group>
+                                  <EmptySpace min="-2" pref="25" max="-2" attributes="0"/>
+                                  <Group type="103" groupAlignment="0" attributes="0">
+                                      <Component id="fogOfWarCheckBox" max="32767" attributes="0"/>
+                                      <Component id="jCheckBox1" max="32767" attributes="0"/>
+                                  </Group>
+                              </Group>
+                              <Group type="102" attributes="0">
+                                  <Component id="AutoSaveOnMapPick" min="-2" max="-2" attributes="0"/>
+                                  <EmptySpace min="0" pref="0" max="32767" attributes="0"/>
+                              </Group>
                               <Group type="102" alignment="0" attributes="0">
                                   <Component id="minimizeWindowCheckBox" min="-2" max="-2" attributes="0"/>
                                   <EmptySpace type="separate" max="-2" attributes="0"/>
-                                  <Component id="colorDifficultyCheckBox" min="-2" max="-2" attributes="0"/>
+                                  <Component id="colorDifficultyCheckBox" max="32767" attributes="0"/>
                               </Group>
-                              <Group type="102" alignment="0" attributes="0">
-                                  <Component id="copyActionsPopUpCheckBox" min="-2" max="-2" attributes="0"/>
-                                  <EmptySpace min="-2" pref="25" max="-2" attributes="0"/>
-                                  <Component id="fogOfWarCheckBox" min="-2" max="-2" attributes="0"/>
-                              </Group>
-                              <Component id="AutoSaveOnMapPick" min="-2" max="-2" attributes="0"/>
                           </Group>
-                          <EmptySpace min="-2" pref="41" max="-2" attributes="0"/>
+                          <EmptySpace max="-2" attributes="0"/>
                       </Group>
                       <Group type="102" alignment="1" attributes="0">
                           <Group type="103" groupAlignment="0" attributes="0">
@@ -678,6 +686,7 @@
                   <Group type="103" groupAlignment="2" attributes="0">
                       <Component id="copyOrdersCheckBox" alignment="2" min="-2" max="-2" attributes="0"/>
                       <Component id="keepPopUpCheckBox" alignment="2" min="-2" max="-2" attributes="0"/>
+                      <Component id="jCheckBox1" alignment="2" min="-2" max="-2" attributes="0"/>
                   </Group>
                   <EmptySpace type="unrelated" max="-2" attributes="0"/>
                   <Group type="103" groupAlignment="3" attributes="0">
@@ -950,6 +959,11 @@
               <ResourceString bundle="labels.properties" key="SETTINGS.GAME.AUTOSAVEONMAPPICK.TOOLTIP" replaceFormat="java.util.ResourceBundle.getBundle(&quot;{bundleNameSlashes}&quot;).getString(&quot;{key}&quot;)"/>
             </Property>
             <Property name="actionCommand" type="java.lang.String" value="autoSaveOnMapPick"/>
+          </Properties>
+        </Component>
+        <Component class="javax.swing.JCheckBox" name="jCheckBox1">
+          <Properties>
+            <Property name="text" type="java.lang.String" value="Show hints while loading"/>
           </Properties>
         </Component>
       </SubComponents>

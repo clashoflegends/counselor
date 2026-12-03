@@ -46,4 +46,14 @@ class SettingsEditSessionTest {
         session.cancel();
         assertEquals("external", values.get("map"));
     }
+
+    @Test void explicitExternalCommitRelinquishesOnlyThatKeysRollbackEvenAtTheSameValue() {
+        values.put("hints", "1"); values.put("theme", "old");
+        session.edit(() -> { values.put("hints", "0"); values.put("theme", "draft"); });
+        values.put("hints", "1"); session.acceptExternalChange("hints");
+        values.put("hints", "0"); session.acceptExternalChange("hints");
+        session.cancel();
+        assertEquals("0", values.get("hints"));
+        assertEquals("old", values.get("theme"));
+    }
 }

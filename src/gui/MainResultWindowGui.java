@@ -50,6 +50,8 @@ public class MainResultWindowGui extends javax.swing.JPanel implements Serializa
     private javax.swing.JButton jbReview; // turn review, built in code (not the .form)
     private java.util.List<model.Nacao> cityDevelopmentNations = java.util.List.of();
     private boolean cityDevelopmentControlsLoading;
+    private gui.accessories.DidYouKnowDialog hintsDialog;
+    private gui.accessories.DidYouKnowDialog whatsNewDialog;
 
     private final SettingsManager settingsManager;
 
@@ -99,7 +101,7 @@ public class MainResultWindowGui extends javax.swing.JPanel implements Serializa
         jbCopyTeam.addActionListener(wc);
         jbEmailList.addActionListener(wc);
         jbSend.addActionListener(wc);
-        jbAbout.addActionListener(wc);
+        initHelpMenu();
         jbScoreGraph.addActionListener(wc);
         jbScoreGraph1.addActionListener(wc);
         jbScoreGraph2.addActionListener(wc);
@@ -271,6 +273,62 @@ public class MainResultWindowGui extends javax.swing.JPanel implements Serializa
      * Build and show the recently-opened-files popup below the Recent toolbar
      * button.
      */
+    private void initHelpMenu() {
+        jbAbout.setText(gui.services.HintText.text("help") + " \u25be");
+        jbAbout.setToolTipText(gui.services.HintText.text("help"));
+        jbAbout.getAccessibleContext().setAccessibleName(gui.services.HintText.text("help"));
+        jbAbout.setEnabled(true);
+        didYouKnowMenuItem.setText(gui.services.HintText.text("title"));
+        whatsNewMenuItem.setText(gui.services.HintText.text("whatsNew"));
+        aboutMenuItem.setText(gui.services.HintText.text("about"));
+        jbAbout.addActionListener(e -> helpPopup.show(jbAbout, 0, jbAbout.getHeight()));
+        didYouKnowMenuItem.addActionListener(e -> openLearningHints(false));
+        whatsNewMenuItem.addActionListener(e -> openLearningHints(true));
+        aboutMenuItem.addActionListener(e -> wc.doAbout());
+    }
+
+    public void openLearningHints(boolean whatsNew) {
+        gui.accessories.DidYouKnowDialog dialog = prepareLearningHints(whatsNew);
+        dialog.setVisible(true);
+        dialog.toFront(); // explicit Help gesture only
+    }
+
+    private gui.accessories.DidYouKnowDialog prepareLearningHints(boolean whatsNew) {
+        gui.accessories.DidYouKnowDialog dialog = whatsNew ? whatsNewDialog : hintsDialog;
+        if (dialog == null || !dialog.isDisplayable()) {
+            dialog = new gui.accessories.DidYouKnowDialog(gui.services.Feedback.owner(this), whatsNew,
+                    control.services.hints.HintContexts::current, this::navigateHint);
+            if (whatsNew) whatsNewDialog = dialog; else hintsDialog = dialog;
+        }
+        dialog.refreshContext();
+        return dialog;
+    }
+
+    public void refreshLearningHints() {
+        if (hintsDialog != null && hintsDialog.isDisplayable()) hintsDialog.refreshContext();
+    }
+
+    private void navigateHint(control.services.hints.HintCatalog.Destination target) {
+        if (!target.available(control.services.hints.HintContexts.current())) return;
+        switch (target) {
+            case REVIEW -> jbReview.doClick();
+            case FIND -> jbFind.doClick();
+            case RECENT -> showRecentMenu();
+            case HISTORY -> gui.services.Feedback.open(this);
+            case MAP -> splitMainPanel.getRightComponent().requestFocusInWindow();
+            case NATIONS -> {
+                if (dadosGui == null) return;
+                var tabs = dadosGui.getTabbedPane();
+                for (int i = 0; i < tabs.getTabCount(); i++) {
+                    if (tabs.getComponentAt(i) instanceof gui.tabs.TabNacoesGui) {
+                        tabs.setSelectedIndex(i); break;
+                    }
+                }
+            }
+            default -> { }
+        }
+    }
+
     private void showRecentMenu() {
         javax.swing.JPopupMenu popup = new javax.swing.JPopupMenu();
         java.util.List<java.io.File> files = client.RecentFiles.list();
@@ -351,6 +409,10 @@ public class MainResultWindowGui extends javax.swing.JPanel implements Serializa
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
+        helpPopup = new javax.swing.JPopupMenu();
+        didYouKnowMenuItem = new javax.swing.JMenuItem();
+        whatsNewMenuItem = new javax.swing.JMenuItem();
+        aboutMenuItem = new javax.swing.JMenuItem();
         infoPanel = new javax.swing.JPanel();
         labelNacao = new javax.swing.JLabel();
         labelMoney = new javax.swing.JLabel();
@@ -402,6 +464,15 @@ public class MainResultWindowGui extends javax.swing.JPanel implements Serializa
         statusLabel = new javax.swing.JLabel();
         jlActionCountPlaceholder = new javax.swing.JLabel();
         orderSyncIndicator = new javax.swing.JLabel();
+
+        didYouKnowMenuItem.setText("jMenuItem1");
+        helpPopup.add(didYouKnowMenuItem);
+
+        whatsNewMenuItem.setText("jMenuItem2");
+        helpPopup.add(whatsNewMenuItem);
+
+        aboutMenuItem.setText("jMenuItem3");
+        helpPopup.add(aboutMenuItem);
 
         setPreferredSize(new java.awt.Dimension(1024, 768));
 
@@ -807,12 +878,15 @@ public class MainResultWindowGui extends javax.swing.JPanel implements Serializa
     }//GEN-LAST:event_splitMainPanelPropertyChange
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JMenuItem aboutMenuItem;
     private javax.swing.JComboBox<String> cityDevelopmentNationCombo;
     private javax.swing.JComboBox<String> cityDevelopmentStateCombo;
+    private javax.swing.JMenuItem didYouKnowMenuItem;
     private javax.swing.Box.Filler filler1;
     private javax.swing.Box.Filler filler2;
     private javax.swing.Box.Filler filler3;
     private javax.swing.Box.Filler filler4;
+    private javax.swing.JPopupMenu helpPopup;
     private javax.swing.JPanel infoPanel;
     private javax.swing.JToolBar jToolBar1;
     private javax.swing.JToolBar jToolBar2;
@@ -858,6 +932,7 @@ public class MainResultWindowGui extends javax.swing.JPanel implements Serializa
     private javax.swing.JToggleButton togglePathResources;
     private javax.swing.JToggleButton toggleScouts;
     private javax.swing.JToggleButton toggleShowCityCap;
+    private javax.swing.JMenuItem whatsNewMenuItem;
     // End of variables declaration//GEN-END:variables
 
     public void iniciaConfig() {

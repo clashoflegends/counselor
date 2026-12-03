@@ -18,6 +18,7 @@ import business.facade.PointsFacade;
 import business.services.ComparatorFactory;
 import control.facade.WorldFacadeCounselor;
 import control.services.NacaoConverter;
+import gui.services.LoadingHints;
 import control.services.OrdersHashService;
 import control.services.TurnReview;
 import control.support.ControlBase;
@@ -475,7 +476,7 @@ public class WorldControler extends ControlBase implements Serializable, ActionL
         }
     }
 
-    private void doAbout() throws HeadlessException {
+    public void doAbout() throws HeadlessException {
         java.awt.Window owner = javax.swing.SwingUtilities.getWindowAncestor(this.getGui());
         JDialog dAbout = new JDialog(owner, java.awt.Dialog.ModalityType.MODELESS);
         AppIcon.applyTo(dAbout);
@@ -811,7 +812,7 @@ public class WorldControler extends ControlBase implements Serializable, ActionL
         // EDT cycle via invokeLater, so the overlay gets painted before this same EDT thread is blocked
         // by the parse + GUI rebuild. The work stays entirely on the EDT (no threading) - the overlay is
         // pure visual feedback, removed when done. doAutoLoad (startup) is unaffected; the splash covers it.
-        final BusyGlass busy = BusyGlass.show(this.getGui(), labels.getString("OPENING: ") + resultsFile.getName(), false);
+        final BusyGlass busy = LoadingHints.show(this.getGui(), labels.getString("OPENING: ") + resultsFile.getName());
         loadingEgf = true; // set after show() so a show() failure can't wedge opening for the session
         javax.swing.SwingUtilities.invokeLater(() -> {
             try {
@@ -830,6 +831,7 @@ public class WorldControler extends ControlBase implements Serializable, ActionL
                 this.saved = false;
                 this.savedWorld = false;
                 doAutoLoadCommands(resultsFile);
+                this.getGui().refreshLearningHints();
                 File dir = resultsFile.getParentFile();
                 fcResults.setCurrentDirectory(dir);
                 fcOrders.setCurrentDirectory(dir);
