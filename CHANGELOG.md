@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- PDF turn reports support an optional dark background; standard white reports remain the default.
+
 - Downloaded HTM turn reports use a dark theme with clearer headings and tables. Click a section heading to collapse or expand its contents. Styling, controls and character portraits are embedded in the file; only the map remains separate. Printing uses a light background and includes collapsed sections.
 
 ## 03-DEC-2026 - v2.1.951
