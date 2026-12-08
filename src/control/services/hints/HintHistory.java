@@ -24,12 +24,19 @@ public final class HintHistory {
     }
     public static HintHistory local() {
         var settings = SettingsManager.getInstance();
+        RandomGenerator generator;
+        try {
+            generator = RandomGenerator.getDefault();
+        } catch (IllegalArgumentException unavailableProvider) {
+            // Installer runtimes can omit optional RNG providers; Random is always in java.base.
+            generator = new java.util.Random();
+        }
         return new HintHistory(new Store() {
             @Override public String get(String key, String fallback) { return settings.getConfig(key, fallback); }
             @Override public void put(String key, String value) {
                 settings.setConfig(key, value); settings.doConfigSave(key);
             }
-        }, RandomGenerator.getDefault());
+        }, generator);
     }
     public boolean showOnLoad() { return !"0".equals(store.get(SHOW_ON_LOAD, "1")); }
     public void setShowOnLoad(boolean value) { store.put(SHOW_ON_LOAD, value ? "1" : "0"); }
