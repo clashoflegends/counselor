@@ -839,9 +839,10 @@ public class WorldControler extends ControlBase implements Serializable, ActionL
                 fcMapImage.setCurrentDirectory(dir);
                 client.RecentFiles.add(resultsFile); // record only successful opens (covers menu, drag-drop, recent-menu)
                 refreshOrderSyncFromServer(); // order-sync indicator: compare loaded orders to what the server holds
+                showGmNotice();
             } catch (BusinessException ex) {
                 //parse-time failure: file not found, corrupted, or incompatible version (already a player-readable message)
-                log.error("Failed to open results file: " + resultsFile.getName(), ex);
+                logResultsOpenFailure(resultsFile, false, ex);
                 reportError(ex.getMessage(), labels.getString("OPEN.ERRO.TITULO"), this.getGui());
                 this.getGui().setStatusMsg(labels.getString("OPEN.ERRO.STATUS") + resultsFile.getName());
             } catch (RuntimeException ex) {
@@ -931,8 +932,9 @@ public class WorldControler extends ControlBase implements Serializable, ActionL
             refreshOrderSyncFromServer();
             fcOrders.setSelectedFile(resultsFile);
             this.saved = false;
+            showGmNotice();
         } catch (BusinessException ex) {
-            log.error("Failed to autoload results file: " + autoLoad, ex);
+            logResultsOpenFailure(new File(autoLoad), true, ex);
             reportError(ex.getMessage(), labels.getString("OPEN.ERRO.TITULO"), this.getGui());
             this.getGui().setStatusMsg(labels.getString("OPEN.ERRO.STATUS") + autoLoad);
         } catch (RuntimeException ex) {
@@ -941,6 +943,31 @@ public class WorldControler extends ControlBase implements Serializable, ActionL
             reportError(labels.getString("OPEN.ERRO.INESPERADO"), labels.getString("OPEN.ERRO.TITULO"), this.getGui());
             this.getGui().setStatusMsg(labels.getString("OPEN.ERRO.STATUS") + autoLoad);
         }
+    }
+
+    static void logResultsOpenFailure(File file, boolean startup, BusinessException failure) {
+        String operation = startup ? "autoload" : "open";
+        if (failure.getCause() instanceof persistenceCommons.MissingFileException) {
+            log.warn("Cannot " + operation + " results; file not found: " + file.getAbsolutePath());
+        } else {
+            log.error("Failed to " + operation + " results file: " + file.getName(), failure);
+        }
+    }
+
+    private void showGmNotice() {
+        model.World loaded = persistence.local.WorldManager.getInstance().getWorld();
+        // Defer until the opening overlay is removed and the startup window has been shown.
+        javax.swing.SwingUtilities.invokeLater(() -> {
+            if (loaded != persistence.local.WorldManager.getInstance().getWorld()) return;
+            Toast.dismissNotice();
+            java.util.List<String> notices = business.facade.GmNotice.messages(loaded);
+            if (notices.isEmpty()) return;
+            java.util.Locale locale = java.util.Locale.forLanguageTag(
+                    SettingsManager.getInstance().getConfig("language", "en"));
+            Feedback.notice(getGui(), business.facade.GmNotice.title(loaded.getPartida().getId(),
+                    loaded.getPartida().getTurno(), locale), business.facade.GmNotice.introduction(locale)
+                    + "\n\n" + String.join("\n\n", notices));
+        });
     }
 
     private String listaEmails() {

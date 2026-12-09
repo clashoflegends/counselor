@@ -11,6 +11,30 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class FeedbackTest {
+    @Test void correctionNoticeKeepsLiteralSelectableDetailsWithoutOpeningADialog() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            try {
+                String message = "Correction <literal> & 50%\nSecond line";
+                Feedback.notice(null, "Corrected results - Game 925, turn 1", message);
+                var entriesField = Feedback.class.getDeclaredField("ENTRIES");
+                entriesField.setAccessible(true);
+                DefaultListModel<?> entries = (DefaultListModel<?>) entriesField.get(null);
+                Object entry = entries.get(0);
+                var content = entry.getClass().getDeclaredMethod("content");
+                content.setAccessible(true);
+                var scroll = (javax.swing.JScrollPane) content.invoke(entry);
+                var text = (javax.swing.JTextArea) scroll.getViewport().getView();
+                assertEquals(message, text.getText());
+                assertFalse(text.isEditable());
+                text.selectAll();
+                assertEquals(message, text.getSelectedText());
+                var history = Feedback.class.getDeclaredField("history");
+                history.setAccessible(true);
+                assertNull(history.get(null), "recording a notice must not open a dialog");
+            } catch (ReflectiveOperationException ex) { throw new AssertionError(ex); }
+        });
+    }
+
     @Test void cancelledRecoveryKeepsBothChoicesAvailable() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             AtomicInteger calls = new AtomicInteger();

@@ -1,10 +1,28 @@
 # What's New in Counselor
 
-## Unreleased
+## 08-DEC-2026 - v2.1.952
 
-- PDF turn reports support an optional dark background; standard white reports remain the default.
+### Clearer turn reports and corrections
 
-- Downloaded HTM turn reports use a dark theme with clearer headings and tables. Click a section heading to collapse or expand its contents. Styling, controls and character portraits are embedded in the file; only the map remains separate. Printing uses a light background and includes collapsed sections.
+- Corrected results can include a GM notice explaining what changed. It is highlighted in the results email and included in the EGF, PDF and HTM reports. Counselor shows a notification with selectable, copyable details, also available in your nation's Results panel.
+- Newly generated HTM reports use a dark theme with clearer headings and tables. Click a section heading to collapse or expand its contents. Styling, controls and character portraits are embedded; only the map remains separate. Printing uses a light background and includes collapsed sections.
+- PDF reports support an optional dark background. Standard white reports remain the default.
+
+### Troop catalogue fixes
+
+- Corrected confusing duplicate Reaver and Bloodrider entries in affected scenarios' newly generated results. The GoT power that grants Reavers now uses the current troop type. The Dothraki Horn now uses the current Bloodrider troop type.
+- Clarified names for distinct troop types. Five War of Dwarves and Orcs types now appear as Yeoman Bowmen, Shock Cavalry, Mercenaries, Light Infantry and Forest Rangers; Longbowmen remains a separate type.
+
+### Counselor fixes
+
+- Fixed a crash opening Did you know? or What's New in installed Counselor. Loading hints also work with the bundled runtime.
+- Missing results files produce one concise warning without duplicate error logs or a stack trace. Failed attempts to open corrupt compressed files now release the file handle.
+
+### Website (clashlegends.com)
+
+- Choose light or dark PDF reports in My Configuration. The preference applies to newly generated PDFs and is separate from whether PDFs are attached to email.
+- Eligible new games start automatically once nation slots are filled and teams and signups pass validation. Games requiring GM setup remain manual; queued rosters are protected from changes through old signup forms.
+- Former players can open finished games' Chronicles even when scoring records are absent. A clearer message explains when final processing and upload are still pending.
 
 ## 03-DEC-2026 - v2.1.951
 

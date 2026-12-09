@@ -112,8 +112,20 @@ public final class Feedback {
     }
 
     public static void report(Component parent, String title, JComponent content) {
+        report(parent, title, content, false);
+    }
+
+    public static void notice(Component parent, String title, String message) {
         if (!SwingUtilities.isEventDispatchThread()) {
-            SwingUtilities.invokeLater(() -> report(parent, title, content));
+            SwingUtilities.invokeLater(() -> notice(parent, title, message));
+            return;
+        }
+        report(parent, title, new JScrollPane(message(message)), true);
+    }
+
+    private static void report(Component parent, String title, JComponent content, boolean persistent) {
+        if (!SwingUtilities.isEventDispatchThread()) {
+            SwingUtilities.invokeLater(() -> report(parent, title, content, persistent));
             return;
         }
         Entry selected = list == null ? null : list.getSelectedValue();
@@ -123,7 +135,11 @@ public final class Feedback {
         // Deliberately retain operation results for this session: a later toast must not erase an
         // earlier unsaved-file or uncertain-delivery recovery. No credentials or messages are logged.
         Window owner = owner(parent);
-        Toast.show(owner, title + "\n" + text("details"), null, () -> open(owner, entry));
+        if (persistent) {
+            Toast.showPersistent(owner, title + "\n" + text("details"), () -> open(owner, entry));
+        } else {
+            Toast.show(owner, title + "\n" + text("details"), null, () -> open(owner, entry));
+        }
     }
 
     public static Window owner(Component parent) {

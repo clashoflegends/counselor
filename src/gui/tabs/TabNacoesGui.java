@@ -351,7 +351,19 @@ public class TabNacoesGui extends TabBase implements Serializable, IAcaoGui {
     }
 
     private void setResults(Nacao nacao) {
-        String hab = labels.getString("HABILIDADES.ESPECIAIS") + "\n";
+        String hab = "";
+        java.util.List<String> notices = nacao.getMensagensNacao().getOrDefault(
+                business.facade.GmNotice.CATEGORY, java.util.List.of());
+        if (notices != null && !notices.isEmpty() && control.services.OrdersList.ownedBy(nacao,
+                persistence.local.WorldManager.getInstance().getPartida().getJogadorAtivo())) {
+            model.Partida game = persistence.local.WorldManager.getInstance().getPartida();
+            java.util.Locale locale = java.util.Locale.forLanguageTag(
+                    SettingsManager.getInstance().getConfig("language", "en"));
+            hab = business.facade.GmNotice.title(game.getId(), game.getTurno(), locale) + "\n\n"
+                    + business.facade.GmNotice.introduction(locale) + "\n\n"
+                    + String.join("\n\n", notices) + "\n\n";
+        }
+        hab += labels.getString("HABILIDADES.ESPECIAIS") + "\n";
         for (HabilidadeNacao elem : nacaoFacade.getHabilidadesNacao(nacao)) {
             hab += String.format("- %s\n", elem.getNome());
         }

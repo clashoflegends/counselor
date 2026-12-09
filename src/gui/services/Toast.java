@@ -44,16 +44,20 @@ public final class Toast {
     public static final int FLASH_INTERVAL_MS = 150;
 
     private static Toast current; // single active toast; EDT-confined, no locking needed
+    private static Notice pendingNotice;
+    private record Notice(Window owner, String message, Runnable onClick) { }
 
     private final JWindow window;
     private final JPanel panel;
     private final Runnable onClick;
     private final Color restBg; // resting background this toast settles to (blue normal / red error)
+    private final boolean persistent;
     private Timer slideTimer;
     private Timer holdTimer;
     private Timer flashTimer;
 
-    private Toast(Window owner, String message, Icon icon, Runnable onClick, Color restBg) {
+    private Toast(Window owner, String message, Icon icon, Runnable onClick, Color restBg, boolean persistent) {
+        this.persistent = persistent;
         this.onClick = onClick;
         this.restBg = restBg;
         window = new JWindow(owner);
@@ -84,6 +88,7 @@ public final class Toast {
         MouseAdapter clickHandler = new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent e) {
+                if (Toast.this.persistent) pendingNotice = null;
                 if (Toast.this.onClick != null) {
                     try {
                         Toast.this.onClick.run();
@@ -152,29 +157,53 @@ public final class Toast {
     }
 
     private static void show(final Window owner, final String message, final Icon icon, final Runnable onClick, final Color restBg) {
+        show(owner, message, icon, onClick, restBg, false);
+    }
+
+    /** Correction notices return after transient messages until clicked or explicitly cleared. */
+    public static void showPersistent(Window owner, String message, Runnable onClick) {
         if (!SwingUtilities.isEventDispatchThread()) {
-            SwingUtilities.invokeLater(() -> show(owner, message, icon, onClick, restBg));
+            SwingUtilities.invokeLater(() -> showPersistent(owner, message, onClick));
+            return;
+        }
+        pendingNotice = new Notice(owner, message, onClick);
+        show(owner, message, null, onClick, REST_BG, true);
+    }
+
+    private static void show(final Window owner, final String message, final Icon icon, final Runnable onClick,
+            final Color restBg, final boolean persistent) {
+        if (!SwingUtilities.isEventDispatchThread()) {
+            SwingUtilities.invokeLater(() -> show(owner, message, icon, onClick, restBg, persistent));
             return;
         }
         if (owner == null || !owner.isShowing() || message == null || message.isEmpty()) {
             return;
         }
         if (current != null) {
-            current.dismiss(); // one at a time: replace the previous toast
+            current.dismiss(false); // replace without briefly restoring the correction notice
         }
-        current = new Toast(owner, message, icon, onClick, restBg);
+        current = new Toast(owner, message, icon, onClick, restBg, persistent);
         current.slideIn(owner);
     }
 
-    /** Dismiss the currently shown toast, if any (e.g. once the action it prompted has completed). */
+    /** Dismiss a transient toast, restoring any unread correction notice. */
     public static void dismissCurrent() {
         if (!SwingUtilities.isEventDispatchThread()) {
             SwingUtilities.invokeLater(Toast::dismissCurrent);
             return;
         }
-        if (current != null) {
+        if (current != null && !current.persistent) {
             current.dismiss();
         }
+    }
+
+    public static void dismissNotice() {
+        if (!SwingUtilities.isEventDispatchThread()) {
+            SwingUtilities.invokeLater(Toast::dismissNotice);
+            return;
+        }
+        pendingNotice = null;
+        if (current != null && current.persistent) current.dismiss();
     }
 
     private void slideIn(Window owner) {
@@ -190,9 +219,11 @@ public final class Toast {
                 window.setLocation(x, targetY);
                 slideTimer.stop();
                 startFlash(); // grey<->blue flicker on arrival to draw attention
-                holdTimer = new Timer(DISPLAY_MS, ev -> dismiss());
-                holdTimer.setRepeats(false);
-                holdTimer.start();
+                if (!persistent) {
+                    holdTimer = new Timer(DISPLAY_MS, ev -> dismiss());
+                    holdTimer.setRepeats(false);
+                    holdTimer.start();
+                }
             } else {
                 window.setLocation(x, y[0]);
             }
@@ -221,6 +252,10 @@ public final class Toast {
     }
 
     private void dismiss() {
+        dismiss(true);
+    }
+
+    private void dismiss(boolean restoreNotice) {
         if (slideTimer != null) {
             slideTimer.stop();
         }
@@ -234,6 +269,10 @@ public final class Toast {
         window.dispose();
         if (current == this) {
             current = null;
+            if (restoreNotice && pendingNotice != null) {
+                Notice notice = pendingNotice;
+                show(notice.owner(), notice.message(), null, notice.onClick(), REST_BG, true);
+            }
         }
     }
 }
