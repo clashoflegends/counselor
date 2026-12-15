@@ -20,6 +20,7 @@ function Product-Code([string]$Package) {
     finally { $null = $view.Close() }
 }
 function Run-Msi([string]$Operation, [string]$Package, [string]$Name, [string[]]$Properties = @()) {
+    Write-Output "Running MSI scenario: $Name"
     $log = Join-Path $workspace ($Name + '.log')
     $arguments = @($Operation, ('"' + $Package + '"'), '/qn', '/norestart', '/L*v', ('"' + $log + '"')) + $Properties
     $process = Start-Process msiexec.exe -ArgumentList $arguments -WindowStyle Hidden -Wait -PassThru
@@ -27,7 +28,7 @@ function Run-Msi([string]$Operation, [string]$Package, [string]$Name, [string[]]
 }
 function Assert-Location([string]$Code, [string]$Expected) {
     $location = $installer.ProductInfo($Code, 'InstallLocation')
-    if ($location.TrimEnd('\') -ne $Expected.TrimEnd('\')) { throw "Installation folder not retained: $location" }
+    if ($location.TrimEnd('\') -ne $Expected.TrimEnd('\')) { throw "Installation folder mismatch. Expected '$Expected'; registered '$location'." }
     if (-not (Test-Path -LiteralPath (Join-Path $location 'Counselor.exe'))) { throw 'Installed launcher missing' }
 }
 $currentCode = Product-Code $Msi

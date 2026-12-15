@@ -205,6 +205,15 @@ jobs:
           ./jpackage/verify-windows-installer.ps1 -Msi "installer/Counselor-$env:APP_VERSION.msi" -BaselineMsi $baseline
           ./jpackage/smoke-windows-installer.ps1 -Msi "installer/Counselor-$env:APP_VERSION.msi" -BaselineMsi $baseline
 
+      - name: Upload Windows install smoke logs
+        if: always() && runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-install-smoke-logs
+          path: ${{ runner.temp }}/counselor-msi-*/*.log
+          if-no-files-found: ignore
+          retention-days: 1
+
       - name: Run jpackage app-image (Windows)
         if: runner.os == 'Windows'
         shell: bash
