@@ -9,6 +9,14 @@ $source = Join-Path $PSScriptRoot 'PreserveUserData.cpp'
 $objectDirectory = Join-Path $PSScriptRoot '../build/installer-native'
 $null = New-Item -ItemType Directory -Force -Path $objectDirectory
 $objectDirectory = (Resolve-Path -LiteralPath $objectDirectory).Path
-$command = '""{0}" -no_logo -arch=x64 >nul && cl /nologo /LD /std:c++17 /EHsc /W4 /WX /MT /DUNICODE /D_UNICODE /Fo"{1}\PreserveUserData.obj" /Fe"{2}\CounselorPreserveData.dll" "{3}" /link msi.lib bcrypt.lib shell32.lib ole32.lib"' -f $developerCommand,$objectDirectory,$output,$source
-& $env:ComSpec /d /s /c $command
+$commandFile = Join-Path $objectDirectory 'compile.cmd'
+$commands = @(
+    '@echo off',
+    ('call "{0}" -no_logo -arch=x64 >nul' -f $developerCommand),
+    'if errorlevel 1 exit /b 1',
+    ('cl /nologo /LD /std:c++17 /EHsc /W4 /WX /MT /DUNICODE /D_UNICODE /Fo"{0}\PreserveUserData.obj" /Fe"{1}\CounselorPreserveData.dll" "{2}" /link msi.lib bcrypt.lib shell32.lib ole32.lib uuid.lib' -f $objectDirectory,$output,$source),
+    'exit /b %errorlevel%'
+)
+[IO.File]::WriteAllLines($commandFile, $commands, [Text.Encoding]::Default)
+& $commandFile
 if ($LASTEXITCODE -ne 0) { throw 'Native preservation helper compilation failed.' }

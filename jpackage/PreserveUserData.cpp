@@ -14,6 +14,7 @@
 #include <stdexcept>
 #include <algorithm>
 #include <cwctype>
+#include <sstream>
 
 namespace fs = std::filesystem;
 using Hash = std::vector<unsigned char>;
@@ -87,6 +88,20 @@ static std::wstring hex(const Hash& hash) {
     for (auto byte : hash) { result += digits[byte >> 4]; result += digits[byte & 15]; }
     return result;
 }
+static Hash hashBytes(const std::string& bytes) {
+    BCRYPT_ALG_HANDLE algorithm = nullptr; BCRYPT_HASH_HANDLE hash = nullptr; Hash result(32);
+    require(bytes.size() <= MAXDWORD);
+    require(BCryptOpenAlgorithmProvider(&algorithm, BCRYPT_SHA256_ALGORITHM, nullptr, 0) == 0);
+    try {
+        require(BCryptCreateHash(algorithm, &hash, nullptr, 0, nullptr, 0, 0) == 0);
+        require(BCryptHashData(hash, reinterpret_cast<PUCHAR>(const_cast<char*>(bytes.data())), static_cast<ULONG>(bytes.size()), 0) == 0);
+        require(BCryptFinishHash(hash, result.data(), 32, 0) == 0);
+    } catch (...) {
+        if (hash) BCryptDestroyHash(hash);
+        BCryptCloseAlgorithmProvider(algorithm, 0); throw;
+    }
+    BCryptDestroyHash(hash); BCryptCloseAlgorithmProvider(algorithm, 0); return result;
+}
 static std::set<std::wstring> managedFiles(MSIHANDLE database, const std::wstring& product,
                                          MSIHANDLE session = 0) {
     struct Component { std::wstring guid, directory; };
@@ -145,7 +160,7 @@ extern "C" __declspec(dllexport) UINT __stdcall BackupUserData(MSIHANDLE session
         GUID id; require(SUCCEEDED(CoCreateGuid(&id))); wchar_t uuid[40]; StringFromGUID2(id, uuid, 40);
         auto backup = base / L"Clash of Legends" / L"Counselor" / L"Upgrade backups" / uuid;
         noReparse(backup); require(fs::create_directories(backup / L"files"));
-        std::ofstream manifest(backup / L"manifest", std::ios::binary); require(manifest.good());
+        std::ostringstream manifest;
         for (const auto& entry : fs::recursive_directory_iterator(previous)) {
             noReparse(entry.path());
             if (!entry.is_regular_file() || oldManaged.count(key(entry.path()))) continue;
@@ -160,8 +175,12 @@ extern "C" __declspec(dllexport) UINT __stdcall BackupUserData(MSIHANDLE session
             manifest.write(reinterpret_cast<const char*>(name.data()), length * sizeof(wchar_t));
             manifest.write(reinterpret_cast<const char*>(digest.data()), 32); require(manifest.good());
         }
-        manifest.close(); require(manifest.good());
-        auto prefix = backup.wstring() + L"|" + hex(hashFile(backup / L"manifest")) + L"|";
+        // Authenticate the in-memory inventory, never a user-writable manifest read back from disk.
+        auto bytes = manifest.str(); auto manifestHash = hashBytes(bytes);
+        std::ofstream savedManifest(backup / L"manifest", std::ios::binary);
+        savedManifest.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+        savedManifest.close(); require(savedManifest.good() && hashFile(backup / L"manifest") == manifestHash);
+        auto prefix = backup.wstring() + L"|" + hex(manifestHash) + L"|";
         require(MsiSetPropertyW(session, L"CounselorRestoreUserData", (prefix + target.wstring()).c_str()) == ERROR_SUCCESS);
         require(MsiSetPropertyW(session, L"CounselorRollbackUserData", (prefix + previous.wstring()).c_str()) == ERROR_SUCCESS);
         message(session, L"Counselor user-file backup completed and verified; backup retained for recovery.");
