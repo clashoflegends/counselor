@@ -76,7 +76,9 @@ jobs:
           # and never triggers an upgrade, leaving players stuck on stale binaries. 2.1.<build> stays
           # monotonic (build only grows via the bump-build job). Applies to all platforms.
           # NOTE: MSI ProductVersion micro field caps at 65535; revisit the scheme well before then.
-          BUILD=$(unzip -p dist/PbmCounselor.jar version_counselor.properties | grep '^BUILD=' | cut -d= -f2 | tr -d '[:space:]')
+          mkdir -p build/version-read
+          (cd build/version-read && jar xf ../../dist/PbmCounselor.jar version_counselor.properties)
+          BUILD=$(grep '^BUILD=' build/version-read/version_counselor.properties | cut -d= -f2 | tr -d '[:space:]')
           [ -n "$BUILD" ] || { echo "BUILD not found in built JAR"; exit 1; }
           echo "APP_VERSION=2.1.${BUILD}" >> "$GITHUB_ENV"
 
@@ -142,11 +144,9 @@ jobs:
           # CR-stripped so autocrlf checkout can't cause a false positive. Drift => fail loudly; re-sync:
           # re-extract stock into main.wxs.stock and re-apply the artwork and custom UI include.
           JMOD="$JAVA_HOME/jmods/jdk.jpackage.jmod"
-          RES="classes/jdk/jpackage/internal/resources/main.wxs"
-          # A jmod has a 4-byte magic prefix, so unzip prints a "4 extra bytes" warning and returns
-          # exit code 1 (warning) even on a successful extract. Tolerate <=1 under set -e/pipefail;
-          # fail only on a real error (>=2). Then guard against an empty extract.
-          unzip -p "$JMOD" "$RES" > stock_raw.wxs 2>/dev/null || { rc=$?; [ "$rc" -le 1 ] || { echo "::error::unzip failed (rc=$rc) extracting stock main.wxs from the jmod"; exit 1; }; }
+          # Use the selected JDK's tools: hosted Windows images need not include unzip.
+          jmod extract --dir build/stock-jmod "$JMOD"
+          cp build/stock-jmod/classes/jdk/jpackage/internal/resources/main.wxs stock_raw.wxs
           [ -s stock_raw.wxs ] || { echo "::error::extracted stock main.wxs is empty"; exit 1; }
           tr -d '\r' < stock_raw.wxs > stock_now.wxs
           tr -d '\r' < jpackage/win-resources/main.wxs.stock > stock_ref.wxs
