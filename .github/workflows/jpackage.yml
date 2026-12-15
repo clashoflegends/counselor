@@ -318,6 +318,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
+          pattern: installer-*
           path: installers
           merge-multiple: true
 

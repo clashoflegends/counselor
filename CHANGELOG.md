@@ -1,6 +1,6 @@
 # What's New in Counselor
 
-## 15-DEC-2026 - v2.1.953
+## 15-DEC-2026 - v2.1.954
 
 ### Simpler, safer Windows setup
 
