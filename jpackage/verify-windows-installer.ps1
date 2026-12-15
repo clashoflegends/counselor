@@ -42,7 +42,12 @@ foreach ($table in @('InstallUISequence', 'InstallExecuteSequence')) {
     }
 }
 $locator = @(Read-Rows $database "SELECT ``ComponentId``, ``Type`` FROM ``CompLocator`` WHERE ``Signature_``='CounselorPreviousDirectory'" 2)
-if ($locator.Count -ne 1 -or [int]$locator[0][1] -ne 0) { throw 'Expected a registered-component directory lookup' }
+if ($locator.Count -ne 1 -or [int]$locator[0][1] -ne 1) { throw 'The launcher component key path is a file; its parent directory must be returned' }
+# A Signature row would change this from returning the parent folder to searching for a file.
+$signatureTable = @(Read-Rows $database 'SELECT `Name` FROM `_Tables` WHERE `Name`=''Signature''' 1)
+if ($signatureTable.Count) {
+    Assert-Count "SELECT ``Signature`` FROM ``Signature`` WHERE ``Signature``='CounselorPreviousDirectory'" 0 'Folder lookup must not have a file signature'
+}
 $guid = $locator[0][0]
 Assert-Count "SELECT ``Component`` FROM ``Component`` WHERE ``ComponentId``='$guid' AND ``Directory_``='INSTALLDIR'" 1 'Launcher component identity changed; update the legacy folder lookup'
 Assert-Count "SELECT ``Property`` FROM ``AppSearch`` WHERE ``Property``='COUNSELOR_PREVIOUS_DIR' AND ``Signature_``='CounselorPreviousDirectory'" 1 'Folder lookup is not connected to AppSearch'

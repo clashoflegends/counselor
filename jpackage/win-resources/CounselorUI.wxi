@@ -2,10 +2,11 @@
 <Include xmlns="http://schemas.microsoft.com/wix/2006/wi">
   <!-- jpackage's launcher component GUID is stable across versions, including older MSIs.
        Locate its registered parent before RemoveExistingProducts removes the previous product.
-       verify-windows-installer.ps1 checks this identity against the built Component table. -->
+       Type describes the registered key path (Counselor.exe), not the result. With no FileSearch
+       signature, AppSearch returns its parent directory. The built-MSI checks guard this contract. -->
   <Property Id="COUNSELOR_PREVIOUS_DIR" Secure="yes">
     <ComponentSearch Id="CounselorPreviousDirectory"
-                     Guid="77A3895F-2107-3013-9641-1CD95C4B145E" Type="directory" />
+                     Guid="77A3895F-2107-3013-9641-1CD95C4B145E" Type="file" />
   </Property>
   <Property Id="INSTALLDIR" Secure="yes" />
   <Property Id="REBOOT" Value="ReallySuppress" />
