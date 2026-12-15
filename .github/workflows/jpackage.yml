@@ -135,12 +135,12 @@ jobs:
         if: runner.os == 'Windows'
         shell: bash
         run: |
-          # main.wxs is a FORK of the JDK's stock jpackage template (jdk.jpackage.jmod) with only our two
-          # artwork WixVariable lines added. setup-java tracks the floating '21' patch, so a JDK bump can
+          # main.wxs forks the JDK template with artwork and the CounselorUI.wxi include.
+          # setup-java tracks the floating '21' patch, so a JDK bump can
           # silently change the stock template and leave this fork missing new upstream behavior. Guard:
           # extract the current stock template and diff it against the committed reference (main.wxs.stock).
           # CR-stripped so autocrlf checkout can't cause a false positive. Drift => fail loudly; re-sync:
-          # re-extract stock into main.wxs.stock and re-apply the 2 WixVariable lines into main.wxs.
+          # re-extract stock into main.wxs.stock and re-apply the artwork and custom UI include.
           JMOD="$JAVA_HOME/jmods/jdk.jpackage.jmod"
           RES="classes/jdk/jpackage/internal/resources/main.wxs"
           # A jmod has a 4-byte magic prefix, so unzip prints a "4 extra bytes" warning and returns
@@ -151,7 +151,7 @@ jobs:
           tr -d '\r' < stock_raw.wxs > stock_now.wxs
           tr -d '\r' < jpackage/win-resources/main.wxs.stock > stock_ref.wxs
           if ! diff -u stock_ref.wxs stock_now.wxs; then
-            echo "::error::JDK stock main.wxs changed vs the committed main.wxs.stock reference. The JDK was likely bumped. Re-extract the stock template into jpackage/win-resources/main.wxs.stock, re-apply the 2 artwork WixVariable lines into main.wxs, then commit both."
+            echo "::error::JDK stock main.wxs changed. Refresh main.wxs.stock and re-apply the artwork and CounselorUI.wxi include to main.wxs."
             exit 1
           fi
           echo "main.wxs stock template unchanged since fork."
@@ -189,6 +189,21 @@ jobs:
             --file-associations jpackage/file-associations.properties \
             --win-dir-chooser \
             --win-shortcut
+
+      - name: Verify Windows installer flow
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./jpackage/verify-windows-installer.ps1 -Msi "installer/Counselor-$env:APP_VERSION.msi"
+
+      - name: Smoke test Windows installs and upgrades
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          # Fixed pre-quick-install release: tests migration of existing players' custom folders.
+          $baseline = Join-Path $env:RUNNER_TEMP 'Counselor-2.1.952.msi'
+          Invoke-WebRequest 'https://github.com/clashoflegends/counselor/releases/download/v2.1.952/Counselor-2.1.952.msi' -OutFile $baseline
+          ./jpackage/verify-windows-installer.ps1 -Msi "installer/Counselor-$env:APP_VERSION.msi" -BaselineMsi $baseline
+          ./jpackage/smoke-windows-installer.ps1 -Msi "installer/Counselor-$env:APP_VERSION.msi" -BaselineMsi $baseline
 
       - name: Run jpackage app-image (Windows)
         if: runner.os == 'Windows'

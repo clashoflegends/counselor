@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Include xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <!-- jpackage's launcher component GUID is stable across versions, including older MSIs.
+       Locate its registered parent before RemoveExistingProducts removes the previous product.
+       verify-windows-installer.ps1 checks this identity against the built Component table. -->
+  <Property Id="COUNSELOR_PREVIOUS_DIR" Secure="yes">
+    <ComponentSearch Id="CounselorPreviousDirectory"
+                     Guid="77A3895F-2107-3013-9641-1CD95C4B145E" Type="directory" />
+  </Property>
+  <Property Id="INSTALLDIR" Secure="yes" />
+  <Property Id="REBOOT" Value="ReallySuppress" />
+  <CustomAction Id="CounselorUsePreviousDirectory" Property="INSTALLDIR" Value="[COUNSELOR_PREVIOUS_DIR]" />
+  <InstallUISequence>
+    <Custom Action="CounselorUsePreviousDirectory" After="AppSearch">NOT INSTALLDIR AND COUNSELOR_PREVIOUS_DIR</Custom>
+  </InstallUISequence>
+  <InstallExecuteSequence>
+    <Custom Action="CounselorUsePreviousDirectory" After="AppSearch">NOT INSTALLDIR AND COUNSELOR_PREVIOUS_DIR</Custom>
+  </InstallExecuteSequence>
+  <UI Id="CounselorUI">
+    <TextStyle Id="WixUI_Font_Normal" FaceName="Tahoma" Size="8" />
+    <TextStyle Id="WixUI_Font_Bigger" FaceName="Tahoma" Size="12" />
+    <TextStyle Id="WixUI_Font_Title" FaceName="Tahoma" Size="9" Bold="yes" />
+    <Property Id="DefaultUIFont" Value="WixUI_Font_Normal" />
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLDIR" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Dialog Id="CounselorWelcomeDlg" Width="370" Height="270" Title="[ProductName] Setup">
+      <Control Id="Banner" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="yes" Text="WixUI_Bmp_Banner" />
+      <Control Id="Title" Type="Text" X="15" Y="12" Width="300" Height="22" Transparent="yes" NoPrefix="yes"
+               Text="{\WixUI_Font_Title}Install or update [ProductName]" />
+      <Control Id="Description" Type="Text" X="20" Y="65" Width="330" Height="35" NoPrefix="yes"
+               Text="Install [ProductName] [ProductVersion]. An existing installation will be updated in its current folder." />
+      <Control Id="FolderLabel" Type="Text" X="20" Y="112" Width="330" Height="15" Text="Installation folder:" />
+      <Control Id="Folder" Type="Text" X="20" Y="130" Width="330" Height="40" NoPrefix="yes" Text="[INSTALLDIR]" />
+      <Control Id="Customize" Type="PushButton" X="20" Y="185" Width="85" Height="20" Text="&amp;Customize...">
+        <Publish Event="NewDialog" Value="InstallDirDlg">1</Publish>
+      </Control>
+      <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+      <Control Id="Install" Type="PushButton" X="203" Y="243" Width="95" Height="17" Default="yes"
+               ElevationShield="yes" Text="&amp;Install / Update">
+        <Publish Event="EndDialog" Value="Return">1</Publish>
+      </Control>
+      <Control Id="Cancel" Type="PushButton" X="306" Y="243" Width="56" Height="17" Cancel="yes" Text="!(loc.WixUICancel)">
+        <Publish Event="SpawnDialog" Value="CancelDlg">1</Publish>
+      </Control>
+    </Dialog>
+    <DialogRef Id="BrowseDlg" />
+    <DialogRef Id="InstallDirDlg" />
+    <DialogRef Id="ErrorDlg" />
+    <DialogRef Id="FatalError" />
+    <DialogRef Id="FilesInUse" />
+    <DialogRef Id="MsiRMFilesInUse" />
+    <!-- Omit the short-lived preparation window that flashes before the welcome page. -->
+    <DialogRef Id="ProgressDlg" />
+    <DialogRef Id="ResumeDlg" />
+    <DialogRef Id="UserExit" />
+    <DialogRef Id="ExitDialog" />
+    <DialogRef Id="MaintenanceWelcomeDlg" />
+    <DialogRef Id="MaintenanceTypeDlg" />
+    <DialogRef Id="VerifyReadyDlg" />
+    <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="CounselorWelcomeDlg">1</Publish>
+    <Publish Dialog="InstallDirDlg" Control="Next" Event="SetTargetPath" Value="[WIXUI_INSTALLDIR]" Order="1">1</Publish>
+    <Publish Dialog="InstallDirDlg" Control="Next" Event="DoAction" Value="WixUIValidatePath" Order="2">NOT WIXUI_DONTVALIDATEPATH</Publish>
+    <Publish Dialog="InstallDirDlg" Control="Next" Event="SpawnDialog" Value="InvalidDirDlg" Order="3"><![CDATA[NOT WIXUI_DONTVALIDATEPATH AND WIXUI_INSTALLDIR_VALID <> "1"]]></Publish>
+    <Publish Dialog="InstallDirDlg" Control="Next" Event="NewDialog" Value="CounselorWelcomeDlg" Order="4">WIXUI_DONTVALIDATEPATH OR WIXUI_INSTALLDIR_VALID = "1"</Publish>
+    <Publish Dialog="InstallDirDlg" Control="ChangeFolder" Property="_BrowseProperty" Value="[WIXUI_INSTALLDIR]" Order="1">1</Publish>
+    <Publish Dialog="InstallDirDlg" Control="ChangeFolder" Event="SpawnDialog" Value="BrowseDlg" Order="2">1</Publish>
+    <Publish Dialog="BrowseDlg" Control="OK" Event="DoAction" Value="WixUIValidatePath" Order="3">1</Publish>
+    <Publish Dialog="BrowseDlg" Control="OK" Event="SpawnDialog" Value="InvalidDirDlg" Order="4"><![CDATA[NOT WIXUI_DONTVALIDATEPATH AND WIXUI_INSTALLDIR_VALID <> "1"]]></Publish>
+    <Publish Dialog="ExitDialog" Control="Finish" Event="EndDialog" Value="Return" Order="999">1</Publish>
+    <!-- Keep the standard explicit repair/remove flow for the exact installed version. -->
+    <Publish Dialog="MaintenanceWelcomeDlg" Control="Next" Event="NewDialog" Value="MaintenanceTypeDlg">1</Publish>
+    <Publish Dialog="MaintenanceTypeDlg" Control="RepairButton" Event="NewDialog" Value="VerifyReadyDlg">1</Publish>
+    <Publish Dialog="MaintenanceTypeDlg" Control="RemoveButton" Event="NewDialog" Value="VerifyReadyDlg">1</Publish>
+    <Publish Dialog="MaintenanceTypeDlg" Control="Back" Event="NewDialog" Value="MaintenanceWelcomeDlg">1</Publish>
+    <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="MaintenanceTypeDlg">1</Publish>
+    <InstallUISequence>
+      <Show Dialog="CounselorWelcomeDlg" Before="ProgressDlg">NOT Installed</Show>
+    </InstallUISequence>
+  </UI>
+  <UIRef Id="WixUI_Common" />
+</Include>
