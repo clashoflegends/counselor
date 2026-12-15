@@ -8,11 +8,17 @@ responsibility. Setup does not automatically launch Counselor or restart Windows
 registered launcher component for the existing folder before removing the old product. An explicit
 `INSTALLDIR` takes priority. Fresh installations use the usual Program Files default.
 
-Release gate: an actual upgrade from 2.1.952 retains the custom folder but fails the player-file
-retention check. The older MSI recursively removes extra files inside its installation folder during
-uninstall. This includes settings if stored there. Keep the smoke test failing until preservation is
-resolved; files outside the installation folder are outside that removal scope. The new wizard is
-not release-ready on the strength of its UI/table checks alone.
+Older MSI releases recursively remove their installation folder during uninstall. The new installer
+first copies files not owned by the old package to a verified backup outside that folder, then
+restores them after installation. This preserves `properties.config` byte for byte, along with nested
+player files. A custom destination receives those files too. Configuration files are never bundled
+in the MSI. An existing, different file in the destination causes the upgrade to fail safely rather
+than overwrite it.
+
+Backups remain in `%LOCALAPPDATA%\Clash of Legends\Counselor\Upgrade backups\` for recovery. Their
+inventory and files are verified before restoration; file contents are never logged. Backup failure
+stops before old-version removal. Rollback restores data to its old location. Future uninstallers
+remove application-owned files without recursively removing extra player files.
 
 Unattended installation remains available:
 
@@ -22,8 +28,13 @@ msiexec /i "Counselor-version.msi" /passive /norestart
 ```
 
 `win-resources/main.wxs.stock` is the untouched JDK template used by the upstream drift guard.
-`main.wxs` adds artwork and includes `CounselorUI.wxi`. Keep `--win-dir-chooser` in the build: it
+`main.wxs` adds artwork and includes `CounselorUI.wxi` and `PreserveUserData.wxi`. Keep `--win-dir-chooser` in the build: it
 enables linking the WiX UI extension; the generated stock wizard itself is not referenced.
+
+Windows packaging also builds the small preservation DLL with Visual C++ Build Tools (already
+installed on the hosted Windows runner). Run `./jpackage/build-windows-preservation.ps1` before
+jpackage when building locally. This does not change the Ant/Maven application build or add a
+runtime dependency to Counselor.
 
 Read-only validation of a built MSI (Windows PowerShell or PowerShell 7):
 
@@ -32,7 +43,8 @@ Read-only validation of a built MSI (Windows PowerShell or PowerShell 7):
 ```
 
 The packaging workflow also tests fresh install/uninstall, upgrading release 2.1.952 in a custom
-folder, retaining an unowned player file, and overriding the previous folder. These installation
+folder, preserving exact config/order bytes, retaining data after new-version uninstall, changing
+the target folder, and recovering after an injected upgrade failure. These installation
 tests run only on disposable GitHub Actions runners; their script deliberately refuses local use.
 
 Visual QA before release: normal fresh installation and an older-version upgrade must each require

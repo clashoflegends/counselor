@@ -89,7 +89,11 @@ try {
     foreach ($sql in @(
         'INSERT INTO `CustomAction` (`Action`,`Type`,`Target`) VALUES (''CounselorInjectedFailure'',19,''CI injected failure'')',
         'INSERT INTO `InstallExecuteSequence` (`Action`,`Condition`,`Sequence`) VALUES (''CounselorInjectedFailure'',''1'',6598)'
-    )) { $view=$failureDb.OpenView($sql); $null=$view.Execute(); $null=$view.Close() }
+    )) {
+        $view=$failureDb.OpenView($sql)
+        try { $null=$view.Execute() }
+        finally { $null=$view.Close(); $null=[Runtime.InteropServices.Marshal]::FinalReleaseComObject($view) }
+    }
     $null = $failureDb.Commit()
     $null = [Runtime.InteropServices.Marshal]::FinalReleaseComObject($failureDb)
     Run-Msi '/i' $BaselineMsi 'baseline-rollback' @('INSTALLDIR="' + $custom + '"')

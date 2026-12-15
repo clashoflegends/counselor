@@ -56,6 +56,10 @@ static void noReparse(const fs::path& path) {
         require(attributes == INVALID_FILE_ATTRIBUTES || !(attributes & FILE_ATTRIBUTE_REPARSE_POINT));
     }
 }
+static bool within(const fs::path& path, const fs::path& parent) {
+    auto child = key(path); auto ancestor = key(parent);
+    return child == ancestor || child.compare(0, ancestor.size() + 1, ancestor + L"\\") == 0;
+}
 static fs::path root(const std::wstring& value) {
     fs::path result = fs::path(value).lexically_normal();
     require(result.is_absolute() && result != result.root_path());
@@ -159,6 +163,7 @@ extern "C" __declspec(dllexport) UINT __stdcall BackupUserData(MSIHANDLE session
         fs::path base(local); CoTaskMemFree(local);
         GUID id; require(SUCCEEDED(CoCreateGuid(&id))); wchar_t uuid[40]; StringFromGUID2(id, uuid, 40);
         auto backup = base / L"Clash of Legends" / L"Counselor" / L"Upgrade backups" / uuid;
+        require(!within(backup, previous) && !within(backup, target));
         noReparse(backup); require(fs::create_directories(backup / L"files"));
         std::ostringstream manifest;
         for (const auto& entry : fs::recursive_directory_iterator(previous)) {
