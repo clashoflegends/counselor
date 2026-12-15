@@ -14,6 +14,7 @@ import control.PortraitControler;
 import control.facade.WorldFacadeCounselor;
 import control.services.FiltroConverter;
 import control.services.PersonagemConverter;
+import control.services.inspection.InspectionText;
 import gui.TabBase;
 import gui.services.IAcaoGui;
 import gui.services.LifeTableCellRenderer;
@@ -50,6 +51,7 @@ public class TabPersonagensGui extends TabBase implements Serializable, IAcaoGui
     private final JogadorFacade jogadorFacade = new JogadorFacade();
     private Personagem personagemAtivo;
     private final SubTabPopup stResults = new SubTabPopup();
+    private final gui.subtabs.SubTabSkillsPowers stSkillsPowers = new gui.subtabs.SubTabSkillsPowers();
     private final gui.subtabs.SubTabMagicItems stMagicItems = new gui.subtabs.SubTabMagicItems();
     private final SubTabBaseList stSpells = new SubTabBaseList();
     private SubTabOrdem stOrdens;
@@ -376,11 +378,13 @@ public class TabPersonagensGui extends TabBase implements Serializable, IAcaoGui
     public void doPersonagemClear() {
         this.doTagHide();
         stOrdens.doOrdemClear();
+        stSkillsPowers.showCharacter(null, null);
     }
 
     private void doConfigTabs() {
         final String popupTitle = labels.getString("RESULTADOS.OF") + ": " + personagemControl.getNome();
         stResults.setText(popupTitle, personagemControl.getResultado());
+        stSkillsPowers.showCharacter(personagemAtivo, WorldFacadeCounselor.getInstance().getPartida());
         doTabMagicItem();
         doTabSpells();
     }
@@ -417,6 +421,10 @@ public class TabPersonagensGui extends TabBase implements Serializable, IAcaoGui
         detalhesPersonagem.addTab(labels.getString("RESULTADOS"),
                 new javax.swing.ImageIcon(getClass().getResource("/images/write-document-20x20.png")),
                 stResults, labels.getString("RESULTADOS.TOOLTIP"));
+        String skillsTitle = new InspectionText(java.util.Locale.forLanguageTag(
+                SettingsManager.getInstance().getConfig("language", "en"))).get("title");
+        detalhesPersonagem.addTab(skillsTitle, gui.services.SvgIcon.themed("search", 16),
+                stSkillsPowers, skillsTitle);
         if (WorldFacadeCounselor.getInstance().isSpells()) {
             detalhesPersonagem.addTab(labels.getString("FEITICOS"),
                     new javax.swing.ImageIcon(getClass().getResource("/images/middle.gif")),

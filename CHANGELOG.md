@@ -1,5 +1,9 @@
 # What's New in Counselor
 
+## Unreleased
+
+- Characters have a Skills & Powers tab explaining reported skills, Challenge, item contributions and conditional powers. Unmodified skills start collapsed; modified skills show their sources. Expand/collapse choices are remembered while switching characters. Incomplete foreign reports are identified without inventing missing bonuses.
+
 ## 08-DEC-2026 - v2.1.952
 
 ### Clearer turn reports and corrections
