@@ -6,8 +6,13 @@ responsibility. Setup does not automatically launch Counselor or restart Windows
 
 **Customize** opens the folder picker and returns to the first page. An upgrade searches the
 registered launcher component for the existing folder before removing the old product. An explicit
-`INSTALLDIR` takes priority. Fresh installations use the usual Program Files default. Application
-preferences are not reset by setup.
+`INSTALLDIR` takes priority. Fresh installations use the usual Program Files default.
+
+Release gate: an actual upgrade from 2.1.952 retains the custom folder but fails the player-file
+retention check. The older MSI recursively removes extra files inside its installation folder during
+uninstall. This includes settings if stored there. Keep the smoke test failing until preservation is
+resolved; files outside the installation folder are outside that removal scope. The new wizard is
+not release-ready on the strength of its UI/table checks alone.
 
 Unattended installation remains available:
 
