@@ -4,9 +4,9 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/** Client features only. IDs are persistent identifiers; wording belongs in localized resources. */
+/** Offline learning catalogue. IDs are persistent; wording belongs in localized resources. */
 public final class HintCatalog {
-    public enum Category { GETTING_STARTED, MAP, MOVEMENT, ORDERS, REVIEW, STARTUP }
+    public enum Category { GETTING_STARTED, MAP, MOVEMENT, ORDERS, REVIEW, STARTUP, REPORTS, WEBSITE }
     public enum Destination {
         NONE, MAP, NATIONS, REVIEW, FIND, RECENT, HISTORY;
         public boolean available(HintContext context) {
@@ -38,6 +38,9 @@ public final class HintCatalog {
     private static Tip tip(String id, Category category, Applies applies, Destination destination) {
         return new Tip(id, category, applies, destination, 951);
     }
+    private static Tip tip(String id, Category category, Applies applies, Destination destination, int introducedIn) {
+        return new Tip(id, category, applies, destination, introducedIn);
+    }
     private static final List<Tip> TIPS = List.of(
         tip("army.remove-last", Category.MOVEMENT, Applies.ARMY, Destination.NONE),
         tip("army.clear-route", Category.MOVEMENT, Applies.ARMY, Destination.NONE),
@@ -58,7 +61,14 @@ public final class HintCatalog {
         tip("basics.feedback", Category.GETTING_STARTED, Applies.GENERAL, Destination.HISTORY),
         tip("basics.recent", Category.GETTING_STARTED, Applies.GENERAL, Destination.RECENT),
         tip("city.blocker", Category.MAP, Applies.PROXIMITY, Destination.MAP),
-        tip("map.layers", Category.MAP, Applies.GENERAL, Destination.MAP)
+        tip("map.layers", Category.MAP, Applies.GENERAL, Destination.MAP),
+        tip("character.skills-powers", Category.GETTING_STARTED, Applies.GAME, Destination.NONE, 953),
+        tip("reports.pdf-appearance", Category.REPORTS, Applies.GENERAL, Destination.NONE, 953),
+        tip("reports.corrections", Category.REPORTS, Applies.GAME, Destination.NATIONS, 953),
+        tip("website.chronicles", Category.WEBSITE, Applies.GENERAL, Destination.NONE, 953),
+        tip("website.auto-start", Category.WEBSITE, Applies.GENERAL, Destination.NONE, 953),
+        tip("website.extensions", Category.WEBSITE, Applies.GENERAL, Destination.NONE, 953),
+        tip("website.surrender", Category.WEBSITE, Applies.GENERAL, Destination.NONE, 953)
     );
     private static final Set<String> IDS = TIPS.stream().map(Tip::id).collect(Collectors.toUnmodifiableSet());
     private HintCatalog() { }

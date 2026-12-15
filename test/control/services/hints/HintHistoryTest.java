@@ -53,7 +53,7 @@ class HintHistoryTest {
         var history = history();
         HintCatalog.all().forEach(t -> history.suppress(t.id(), true));
         assertNull(history.chooseAutomatic(HintContext.empty()));
-        assertEquals(20, HintCatalog.all().size());
+        assertEquals(27, HintCatalog.all().size());
         assertFalse(HintCatalog.available(HintContext.empty(), null).isEmpty());
         var tip = HintCatalog.available(HintContext.empty(), null).getFirst();
         history.suppress(tip.id(), false);
@@ -78,5 +78,29 @@ class HintHistoryTest {
         history().markSeen("removed");
         assertFalse(data.containsKey("hints.seen"));
         assertEquals(HintCatalog.all().size(), HintCatalog.ids().size(), "IDs are unique");
+    }
+    @Test void newTopicsEnterRotationWithoutResettingExistingPreferences() {
+        String oldIds = String.join(",", HintCatalog.all().stream()
+                .filter(t -> t.introducedIn() == 951).map(HintCatalog.Tip::id).toList());
+        data.put("hints.seen", oldIds);
+        data.put("hints.offered", oldIds);
+        data.put("hints.suppressed", "map.layers");
+        var history = history();
+        var context = HintContext.empty();
+        var newTopics = HintCatalog.available(context, null).stream()
+                .filter(t -> t.introducedIn() > 951).toList();
+        assertFalse(newTopics.isEmpty());
+        var offered = new HashSet<String>();
+        for (int i = 0; i < newTopics.size(); i++) {
+            var tip = history.chooseAutomatic(context);
+            assertTrue(newTopics.contains(tip));
+            assertTrue(offered.add(tip.id()));
+            history.recordOffered(tip.id(), context);
+        }
+        assertTrue(history.suppressed("map.layers"));
+        assertEquals(oldIds, data.get("hints.seen"));
+        assertTrue(HintCatalog.available(context, HintCatalog.Category.WEBSITE).size() > 0);
+        assertFalse(HintCatalog.available(context, null).stream()
+                .anyMatch(t -> t.id().equals("character.skills-powers")));
     }
 }

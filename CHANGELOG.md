@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Windows updates preserve properties.config and player-created files, including upgrades from older installers and changes of installation folder. Failed upgrades recover those files; uninstalling the new version leaves player files intact.
+- Did you know? adds seven topics covering Skills & Powers, PDF appearance, correction notices, Chronicles, automatic game starts, deadline extensions and team surrender, with new Reports and Website categories in all five languages.
 - Windows setup opens with Install / Update and finishes with one Finish click. Customize remains available for changing the folder; updates reuse the existing installation folder. Removed the brief preparation window before setup.
 - Characters have a Skills & Powers tab explaining reported skills, Challenge, item contributions and conditional powers. Unmodified skills start collapsed; modified skills show their sources. Expand/collapse choices are remembered while switching characters. Incomplete foreign reports are identified without inventing missing bonuses.
 

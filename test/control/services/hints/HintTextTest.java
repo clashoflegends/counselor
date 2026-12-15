@@ -10,6 +10,9 @@ import static org.junit.jupiter.api.Assertions.*;
 class HintTextTest {
     @Test void everyTopicHasNonblankSentenceAndExplanationInEverySupportedLanguage() {
         for (String language : new String[]{"en", "pt", "es", "it", "ca"}) {
+            for (var category : HintCatalog.Category.values()) {
+                assertFalse(HintText.text("category." + category, Locale.forLanguageTag(language)).isBlank());
+            }
             for (var tip : HintCatalog.all()) {
                 assertFalse(HintText.text(tip.textKey(), Locale.forLanguageTag(language)).isBlank());
                 assertFalse(HintText.text(tip.detailKey(), Locale.forLanguageTag(language)).isBlank());
