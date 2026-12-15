@@ -19,12 +19,32 @@ function Product-Code([string]$Package) {
     try { $null = $view.Execute(); $record = $view.Fetch(); $record.StringData(1) }
     finally { $null = $view.Close() }
 }
-function Run-Msi([string]$Operation, [string]$Package, [string]$Name, [string[]]$Properties = @()) {
+function Run-Msi([string]$Operation, [string]$Package, [string]$Name, [string[]]$Properties = @(), [int[]]$ExpectedCodes = @(0, 3010)) {
     Write-Output "Running MSI scenario: $Name"
     $log = Join-Path $workspace ($Name + '.log')
     $arguments = @($Operation, ('"' + $Package + '"'), '/qn', '/norestart', '/L*v', ('"' + $log + '"')) + $Properties
     $process = Start-Process msiexec.exe -ArgumentList $arguments -WindowStyle Hidden -Wait -PassThru
-    if ($process.ExitCode -notin @(0, 3010)) { throw "MSI $Name failed with $($process.ExitCode); see $log" }
+    if ($process.ExitCode -notin $ExpectedCodes) { throw "MSI $Name failed with $($process.ExitCode); see $log" }
+}
+function Write-PlayerFiles([string]$Folder) {
+    # Synthetic data only: tests encoding, exact bytes and multiple files without logging contents.
+    [IO.File]::WriteAllBytes((Join-Path $Folder 'properties.config'), [byte[]](239,187,191,108,97,110,103,117,97,103,101,61,112,116,13,10,35,32,195,167))
+    $orders = Join-Path $Folder 'My orders/subfolder'
+    $null = New-Item -ItemType Directory -Force -Path $orders
+    [IO.File]::WriteAllBytes((Join-Path $orders 'saved-orders.egf'), [byte[]](0,1,2,3,128,255))
+    Set-Content -LiteralPath (Join-Path $Folder 'player-orders-sentinel.txt') -Value 'Keep player files'
+    $hashes = @{}
+    foreach ($relative in @('properties.config','My orders/subfolder/saved-orders.egf','player-orders-sentinel.txt')) {
+        $hashes[$relative] = (Get-FileHash -LiteralPath (Join-Path $Folder $relative) -Algorithm SHA256).Hash
+    }
+    return $hashes
+}
+function Assert-PlayerFiles([string]$Folder, [hashtable]$Hashes) {
+    foreach ($relative in $Hashes.Keys) {
+        if ((Get-FileHash -LiteralPath (Join-Path $Folder $relative) -Algorithm SHA256).Hash -ne $Hashes[$relative]) {
+            throw 'Player file contents changed during upgrade/uninstall/rollback'
+        }
+    }
 }
 function Assert-Location([string]$Code, [string]$Expected) {
     $location = $installer.ProductInfo($Code, 'InstallLocation')
@@ -43,21 +63,42 @@ try {
     $custom = Join-Path $workspace 'Previous custom folder'
     Run-Msi '/i' $BaselineMsi 'baseline-custom' @('INSTALLDIR="' + $custom + '"')
     Assert-Location $baselineCode $custom
-    $sentinel = Join-Path $custom 'player-orders-sentinel.txt'
-    Set-Content -LiteralPath $sentinel -Value 'Keep player files'
+    $hashes = Write-PlayerFiles $custom
     Run-Msi '/i' $Msi 'upgrade-reuse'
     Assert-Location $currentCode $custom
     if ($installer.ProductState($baselineCode) -ne -1) { throw 'Old product registration survived the upgrade' }
-    if ((Get-Content -LiteralPath $sentinel -Raw).Trim() -ne 'Keep player files') { throw 'Player file changed during upgrade' }
+    Assert-PlayerFiles $custom $hashes
     Run-Msi '/x' $currentCode 'remove-upgrade'
+    Assert-PlayerFiles $custom $hashes
 
     # An explicitly requested folder takes priority over the remembered one.
     Run-Msi '/i' $BaselineMsi 'baseline-override' @('INSTALLDIR="' + $custom + '"')
+    $hashes = Write-PlayerFiles $custom
     $override = Join-Path $workspace 'Explicit new folder'
     Run-Msi '/i' $Msi 'upgrade-override' @('INSTALLDIR="' + $override + '"')
     Assert-Location $currentCode $override
+    Assert-PlayerFiles $override $hashes
     Run-Msi '/x' $currentCode 'remove-override'
-    Write-Output "PASS: default install, older-release custom-folder upgrade, player-file retention, explicit folder override and uninstall. Logs: $workspace"
+    Assert-PlayerFiles $override $hashes
+
+    # Inject a failure into a disposable copy only, after old removal/file installation but before
+    # forward restore. This exercises rollback recovery without shipping a test-only failure switch.
+    $failureMsi = Join-Path $workspace 'failure.msi'
+    Copy-Item -LiteralPath $Msi -Destination $failureMsi
+    $failureDb = $installer.OpenDatabase($failureMsi, 1)
+    foreach ($sql in @(
+        'INSERT INTO `CustomAction` (`Action`,`Type`,`Target`) VALUES (''CounselorInjectedFailure'',19,''CI injected failure'')',
+        'INSERT INTO `InstallExecuteSequence` (`Action`,`Condition`,`Sequence`) VALUES (''CounselorInjectedFailure'',''1'',6598)'
+    )) { $view=$failureDb.OpenView($sql); $null=$view.Execute(); $null=$view.Close() }
+    $null = $failureDb.Commit()
+    $null = [Runtime.InteropServices.Marshal]::FinalReleaseComObject($failureDb)
+    Run-Msi '/i' $BaselineMsi 'baseline-rollback' @('INSTALLDIR="' + $custom + '"')
+    $hashes = Write-PlayerFiles $custom
+    Run-Msi '/i' $failureMsi 'injected-failure' @() @(1603)
+    Assert-PlayerFiles $custom $hashes
+    Assert-Location $baselineCode $custom
+    Run-Msi '/x' $baselineCode 'remove-rollback-baseline'
+    Write-Output "PASS: default install, legacy custom-folder upgrade, byte-identical properties.config/player files, explicit folder override, non-destructive new uninstall and rollback recovery. Logs: $workspace"
 } finally {
     foreach ($code in @($currentCode, $baselineCode)) {
         if ($installer.ProductState($code) -ne -1) { Run-Msi '/x' $code ('cleanup-' + $code.Trim('{}')) }

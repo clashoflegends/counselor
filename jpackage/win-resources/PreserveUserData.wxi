@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Include xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Binary Id="CounselorPreserveData" SourceFile="@RESDIR@/CounselorPreserveData.dll" />
+  <Property Id="CounselorRestoreUserData" Hidden="yes" />
+  <Property Id="CounselorRollbackUserData" Hidden="yes" />
+  <CustomAction Id="CounselorBackupUserData" BinaryKey="CounselorPreserveData" DllEntry="BackupUserData" />
+  <CustomAction Id="CounselorRestoreUserData" BinaryKey="CounselorPreserveData" DllEntry="RestoreUserData"
+                Execute="deferred" Impersonate="no" HideTarget="yes" />
+  <CustomAction Id="CounselorRollbackUserData" BinaryKey="CounselorPreserveData" DllEntry="RestoreUserData"
+                Execute="rollback" Impersonate="no" HideTarget="yes" />
+  <!-- jpackage derives this property from INSTALLDIR. Disable recursive deletion in new packages;
+       ordinary MSI component removal still uninstalls the application-owned files. -->
+  <CustomAction Id="CounselorKeepPlayerFiles" Property="RM_RF48431AECBD69377EA800D62616352F20" Value="[COUNSELOR_EMPTY]" />
+  <InstallExecuteSequence>
+    <Custom Action="CounselorKeepPlayerFiles" Before="WixRemoveFoldersEx">1</Custom>
+    <Custom Action="CounselorBackupUserData" Before="InstallInitialize">JP_UPGRADABLE_FOUND AND COUNSELOR_PREVIOUS_DIR AND NOT Installed</Custom>
+    <Custom Action="CounselorRollbackUserData" After="RemoveExistingProducts">CounselorRollbackUserData</Custom>
+    <Custom Action="CounselorRestoreUserData" Before="InstallFinalize">CounselorRestoreUserData</Custom>
+  </InstallExecuteSequence>
+</Include>

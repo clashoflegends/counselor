@@ -10,3 +10,6 @@ counselor.log.*
 properties.config
 *.egf
 !examples/*.egf
+/jpackage/win-resources/CounselorPreserveData.dll
+/jpackage/win-resources/CounselorPreserveData.lib
+/jpackage/win-resources/CounselorPreserveData.exp

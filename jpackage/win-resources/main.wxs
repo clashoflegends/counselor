@@ -107,6 +107,7 @@
     <?endif?>
 
     <?include @RESDIR@/CounselorUI.wxi ?>
+    <?include @RESDIR@/PreserveUserData.wxi ?>
 
     <InstallExecuteSequence>
       <Custom Action="JpSetARPINSTALLLOCATION" After="CostFinalize">Not Installed</Custom>
@@ -129,7 +130,8 @@
       <?ifndef JpAllowDowngrades ?>
       <Custom Action="JpDisallowDowngrade" After="JpFindRelatedProducts">JP_DOWNGRADABLE_FOUND</Custom>
       <?endif?>
-      <RemoveExistingProducts Before="CostInitialize"/>
+      <!-- Inside the transaction, before script-generating actions, so removal can roll back. -->
+      <RemoveExistingProducts After="InstallInitialize"/>
       <Custom Action="JpFindRelatedProducts" After="FindRelatedProducts"/>
     </InstallExecuteSequence>
 

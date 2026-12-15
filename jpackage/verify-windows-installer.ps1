@@ -42,6 +42,22 @@ foreach ($table in @('InstallUISequence', 'InstallExecuteSequence')) {
     }
 }
 $locator = @(Read-Rows $database "SELECT ``ComponentId``, ``Type`` FROM ``CompLocator`` WHERE ``Signature_``='CounselorPreviousDirectory'" 2)
+Assert-Count "SELECT ``Name`` FROM ``Binary`` WHERE ``Name``='CounselorPreserveData'" 1 'Preservation helper missing'
+Assert-Count "SELECT ``Action`` FROM ``CustomAction`` WHERE ``Action``='CounselorBackupUserData' AND ``Target``='BackupUserData'" 1 'Upgrade backup missing'
+$execute = @{}
+foreach ($row in @(Read-Rows $database 'SELECT `Action`, `Sequence` FROM `InstallExecuteSequence`' 2)) {
+    $execute[$row[0]] = [int]$row[1]
+}
+if ($execute.CounselorBackupUserData -le $execute.CostFinalize -or $execute.CounselorBackupUserData -ge $execute.RemoveExistingProducts) {
+    throw 'Backup must follow costing and precede old-product removal'
+}
+if ($execute.RemoveExistingProducts -le $execute.InstallInitialize -or $execute.CounselorRollbackUserData -le $execute.RemoveExistingProducts) {
+    throw 'Upgrade removal and data recovery must participate in rollback'
+}
+if ($execute.CounselorRestoreUserData -le $execute.InstallFiles -or $execute.CounselorRestoreUserData -ge $execute.InstallFinalize) {
+    throw 'Restore must follow file installation and precede transaction completion'
+}
+if ($execute.CounselorKeepPlayerFiles -ge $execute.WixRemoveFoldersEx) { throw 'Recursive removal must be disabled before scheduling it' }
 if ($locator.Count -ne 1 -or [int]$locator[0][1] -ne 1) { throw 'The launcher component key path is a file; its parent directory must be returned' }
 # A Signature row would change this from returning the parent folder to searching for a file.
 $signatureTable = @(Read-Rows $database 'SELECT `Name` FROM `_Tables` WHERE `Name`=''Signature''' 1)
