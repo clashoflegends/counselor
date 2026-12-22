@@ -1,10 +1,19 @@
 # What's New in Counselor
 
-## Unreleased
+## 22-DEC-2026 - v2.1.955
 
-- Move & Join review now explains known NPC, hiding, diplomacy and army-command conflicts, accounting for earlier planned changes instead of warning solely from the starting state.
-- Recruitment review now counts planned Conjure Mounts spells before recruitment in the same city, sharing their supply across orders and warning only about uncovered mount demand.
-- Range contours now show their distance at each of the six corner hexes, with matching colors and readable labels across map styles and zoom levels.
+### Clearer order review
+
+- Recruitment review counts planned Conjure Mounts spells before recruitment in the same city. It shares the supply across orders and warns only about uncovered mount demand, assuming the spells succeed.
+- Move & Join review explains NPC, hiding and diplomacy conflicts. Army-command reminders are informational, and earlier planned changes are taken into account. Unresolved targets and unknown diplomatic relations do not produce speculative warnings.
+
+### Map ranges
+
+- Range contours show 8, 12, 16, 20 and 24 at their six corner hexes, with matching colors and readable labels across map styles and zoom levels.
+
+### Website (clashlegends.com)
+
+- Request each game's results once per calendar day. Confirmations show when you can request that game again and explain that different games may arrive about 15 minutes apart.
 
 ## 15-DEC-2026 - v2.1.954
 
