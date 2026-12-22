@@ -3,6 +3,7 @@ package control.services;
 import baseLib.BaseModel;
 import business.converter.ConverterFactory;
 import business.facade.CenarioFacade;
+import business.facade.LocalFacade;
 import business.facade.OrdemFacade;
 import business.services.RecruitmentRules;
 import control.services.TurnReview.Finding;
@@ -11,12 +12,15 @@ import control.services.TurnReview.Level;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import model.Cidade;
+import model.Feitico;
 import model.Jogador;
 import model.Local;
 import model.Nacao;
@@ -29,7 +33,7 @@ import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import persistenceCommons.SysApoio;
 
-/** A demand audit against visible stocks, never a simulation of turn execution. */
+/** A demand audit against visible stocks and explicit planned supply, never a turn simulation. */
 public final class RecruitmentReview {
     private RecruitmentReview() { }
     private static final CenarioFacade SCENARIO = new CenarioFacade();
@@ -48,6 +52,7 @@ public final class RecruitmentReview {
         final long[] recruit = new long[7];
         final long[] weapons = new long[7];
         final long[] armour = new long[7];
+        final Map<Integer, Long> mountRequests = new TreeMap<>();
         Budget(Cidade city, BaseModel actor, int slot) {
             this.city = city;
             this.actor = actor;
@@ -64,6 +69,7 @@ public final class RecruitmentReview {
         Map<Nacao, Long> gold = new IdentityHashMap<>();
         Map<Nacao, BaseModel> representatives = new IdentityHashMap<>();
         if (actors == null) return out;
+        Map<Cidade, Map<Integer, Long>> mounts = conjuredMounts(actors, observer);
         for (BaseModel actor : actors) {
             try {
                 if (actor == null) throw new IllegalArgumentException();
@@ -108,7 +114,7 @@ public final class RecruitmentReview {
         }
         for (Budget b : cities.values()) {
             try {
-                finish(out, b, game);
+                finish(out, b, game, mounts.getOrDefault(b.city, Map.of()));
             } catch (RuntimeException ex) {
                 skippedInput();
             }
@@ -183,6 +189,7 @@ public final class RecruitmentReview {
         b.slots += slots;
         provision(b, actor, slot, provision);
         for (int i = 0; i < 7; i++) b.recruit[i] += bill[i];
+        if (bill[6] > 0) b.mountRequests.merge(orderNumber(order), bill[6], Long::sum);
         if (weapon > 0) b.weapons[weapon - 1] += (long) quantity * troop.getFactorWeapon(game.isNewRules());
         if (armour > 0) b.armour[armour - 1] += (long) quantity * troop.getFactorArmor(game.isNewRules());
         if (!muster) {
@@ -191,7 +198,7 @@ public final class RecruitmentReview {
         }
     }
 
-    private static void finish(List<Finding> out, Budget b, Partida game) {
+    private static void finish(List<Finding> out, Budget b, Partida game, Map<Integer, Long> mounts) {
         if (b.slots > b.capacity) add(out, Level.WARN, Kind.RECRUIT_CAPACITY, b.actor, b.slot,
                 b.city.getNome(), Long.toString(b.slots), Integer.toString(b.capacity));
         if (!SCENARIO.hasResourceManagement(game.getCenario())) return;
@@ -204,7 +211,9 @@ public final class RecruitmentReview {
                 continue;
             }
             int stock = b.city.getEstoque(product);
-            if (b.recruit[i] > stock) add(out, Level.WARN, Kind.RECRUIT_MATERIAL, b.actor, b.slot,
+            if (i == 6 && !mounts.isEmpty()) {
+                mountShortage(out, b, product, stock, mounts);
+            } else if (b.recruit[i] > stock) add(out, Level.WARN, Kind.RECRUIT_MATERIAL, b.actor, b.slot,
                     b.city.getNome(), product.getNome(), Long.toString(b.recruit[i]), Integer.toString(stock));
             long afterRecruit = Math.max(0, stock - b.recruit[i]);
             if (b.weapons[i] + b.armour[i] > afterRecruit) {
@@ -215,6 +224,93 @@ public final class RecruitmentReview {
             if (i == 4 && b.provision > afterRecruit) add(out, Level.WARN, Kind.RECRUIT_PROVISION,
                     b.provisionActor, b.provisionSlot, b.city.getNome(),
                     Long.toString(b.provision), Long.toString(afterRecruit));
+        }
+    }
+
+    private static void mountShortage(List<Finding> out, Budget b, Produto product, int stock,
+            Map<Integer, Long> mounts) {
+        long available = stock;
+        long shortfall = 0;
+        long supplied = 0;
+        var pending = mounts.entrySet().iterator();
+        Map.Entry<Integer, Long> next = pending.hasNext() ? pending.next() : null;
+        for (Map.Entry<Integer, Long> request : b.mountRequests.entrySet()) {
+            // Equal or unknown execution numbers cannot supply this recruitment.
+            while (next != null && next.getKey() < request.getKey()) {
+                available += next.getValue();
+                supplied += next.getValue();
+                next = pending.hasNext() ? pending.next() : null;
+            }
+            shortfall += Math.max(0, request.getValue() - available);
+            available = Math.max(0, available - request.getValue());
+        }
+        if (shortfall == 0) return;
+        if (supplied == 0) {
+            add(out, Level.WARN, Kind.RECRUIT_MATERIAL, b.actor, b.slot,
+                    b.city.getNome(), product.getNome(), Long.toString(b.recruit[6]), Integer.toString(stock));
+        } else {
+            add(out, Level.WARN, Kind.RECRUIT_MOUNTS_PLANNED, b.actor, b.slot,
+                    b.city.getNome(), Long.toString(b.recruit[6]), Integer.toString(stock),
+                    Long.toString(supplied), Long.toString(shortfall));
+        }
+    }
+
+    /** Count entered spells once, at their city, using the visible wizard skill. */
+    private static Map<Cidade, Map<Integer, Long>> conjuredMounts(Collection<BaseModel> actors, Jogador observer) {
+        Map<Cidade, Map<Integer, Long>> supplies = new IdentityHashMap<>();
+        Set<BaseModel> visited = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (BaseModel actor : actors) {
+            try {
+                if (!(actor instanceof Personagem wizard) || !visited.add(actor)
+                        || !ORDERS.isAtivo(observer, wizard) || !wizard.isMago()) continue;
+                Local local = wizard.getLocal();
+                Cidade city = local == null ? null : local.getCidade();
+                if (city == null || city.getTamanho() <= 0 || city.getNacao() != wizard.getNacao()) continue;
+                Set<String> spells = new HashSet<>();
+                for (PersonagemOrdem order : wizard.getAcoes().values()) {
+                    try {
+                        if (order == null || order.getOrdem() == null) continue;
+                        String code = order.getOrdem().getCodigo();
+                        int number = orderNumber(order);
+                        if (number <= 0 || spells.contains(code)) continue;
+                        long quantity;
+                        if ("332".equals(code)) {
+                            long skill = wizard.getPericiaMago();
+                            if (wizard.getNacao().hasHabilidade(";PSC;")
+                                    && new LocalFacade().getDistanciaToCapital(wizard.getNacao(), local) <= 5) {
+                                skill += wizard.getNacao().getHabilidadeValor(";PSC;");
+                            }
+                            quantity = Math.max(0, skill) * 10;
+                        } else if ("330".equals(code) && "508".equals(parameter(order, 0))) {
+                            // Older scenarios cast spell 508 through the generic conjuration order.
+                            var known = wizard.getFeiticos().get(508);
+                            if (known == null || known.getHabilidade() <= 0) continue;
+                            Feitico spell = known.getFeitico();
+                            long maximum = (long) wizard.getPericiaMagoNatural() * spell.getValor();
+                            int requested = number(order, 1);
+                            quantity = requested <= 0 ? maximum : Math.min(requested, maximum);
+                        } else continue;
+                        if (quantity <= 0) continue;
+                        spells.add(code);
+                        supplies.computeIfAbsent(city, c -> new TreeMap<>()).merge(number, quantity, Long::sum);
+                    } catch (RuntimeException ex) {
+                        skippedInput();
+                    }
+                }
+            } catch (RuntimeException ex) {
+                skippedInput();
+            }
+        }
+        return supplies;
+    }
+
+    private static int orderNumber(PersonagemOrdem order) {
+        if (order.getOrdem().getNumero() > 0) return order.getOrdem().getNumero();
+        try {
+            int value = Integer.parseInt(order.getOrdem().getCodigo());
+            return value > 0 ? value : -1;
+        } catch (NumberFormatException ex) {
+            return -1;
         }
     }
 

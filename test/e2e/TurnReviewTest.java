@@ -13,6 +13,8 @@ import java.util.Map;
 import java.util.SortedMap;
 import java.util.TreeMap;
 import model.Cidade;
+import model.Exercito;
+import model.Habilidade;
 import model.Jogador;
 import model.Local;
 import model.Nacao;
@@ -279,6 +281,194 @@ class TurnReviewTest {
 
         assertEquals(0, count(f.run(actor, ally, twin), Kind.RENDEZVOUS),
                 "two living holders of one ident must not be resolved to either");
+    }
+
+    // ----- additional Move & Join prerequisites -----
+
+    @Test
+    void joinNpcGivesOneSpecificReasonAndKeepsNavigationIdentity() {
+        Fixture f = new Fixture();
+        Personagem npc = f.plain("Ghost", "0909"); npc.setNpc(true);
+        Personagem actor = f.joiner("Tyrion", "0101", "0505", npc);
+        var findings = f.run(actor, npc);
+        assertEquals(1, count(findings, Kind.JOIN_NPC));
+        assertEquals(0, count(findings, Kind.RENDEZVOUS));
+        Finding finding = first(findings, Kind.JOIN_NPC);
+        org.junit.jupiter.api.Assertions.assertSame(actor, finding.getActor());
+        assertEquals(0, finding.getSlot());
+        org.junit.jupiter.api.Assertions.assertArrayEquals(new String[]{"Tyrion", "Ghost"}, finding.getArgs());
+    }
+
+    @Test
+    void inherentHidingOnlyBlocksOrdersWithTheMatchingTargetRestriction() {
+        Fixture f = new Fixture(); Personagem target = f.done(f.plain("Jon", "0505"));
+        Personagem actor = f.joiner("Tyrion", "0101", "0505", target);
+        Habilidade hide = new Habilidade(); hide.setCodigo(";CPH;"); target.addHabilidade(hide);
+        assertEquals(0, count(f.run(actor, target), Kind.JOIN_HIDDEN));
+        Habilidade restriction = new Habilidade(); restriction.setCodigo(";ASD;");
+        actor.getAcoes().get(0).getOrdem().addHabilidade(restriction);
+        assertEquals(1, count(f.run(actor, target), Kind.JOIN_HIDDEN));
+    }
+
+    @Test
+    void diplomacyUsesBothDirectionsAndDoesNotInventUnknownRelations() {
+        Fixture f = new Fixture(); Personagem target = f.done(f.foreign("Davos", "0505"));
+        Personagem actor = f.joiner("Tyrion", "0101", "0505", target);
+        assertEquals(0, count(f.run(actor, target), Kind.JOIN_DIPLOMACY));
+        f.nation.addRelacionamento(target.getNacao(), 2);
+        assertEquals(0, count(f.run(actor, target), Kind.JOIN_DIPLOMACY));
+        target.getNacao().addRelacionamento(f.nation, 1);
+        assertEquals(1, count(f.run(actor, target), Kind.JOIN_DIPLOMACY));
+        target.getNacao().addRelacionamento(f.nation, 2);
+        assertEquals(0, count(f.run(actor, target), Kind.JOIN_DIPLOMACY));
+        f.nation.addRelacionamento(target.getNacao(), -1);
+        assertEquals(1, count(f.run(actor, target), Kind.JOIN_DIPLOMACY));
+    }
+
+    @Test
+    void anAlliedArmyCommanderCannotBeJoinedButAnAlliedCompanyLeaderCan() {
+        Fixture f = new Fixture(); Personagem target = f.foreign("Davos", "0505");
+        Personagem actor = f.joiner("Tyrion", "0101", "0505", target);
+        f.nation.addRelacionamento(target.getNacao(), 2); target.getNacao().addRelacionamento(f.nation, 2);
+        command(target);
+        assertEquals(1, count(f.run(actor, target), Kind.JOIN_FOREIGN_ARMY));
+        assertEquals(TurnReview.Level.INFO, first(f.run(actor, target), Kind.JOIN_FOREIGN_ARMY).getLevel());
+        target.setExercito(null); target.addLiderados(f.plain("Jon", "0505"));
+        assertEquals(0, count(f.run(actor, target), Kind.JOIN_FOREIGN_ARMY));
+    }
+
+    @Test
+    void commandCheckUsesCommanderIdentityNotAnArmyPassengerOrCompanyLeader() {
+        Fixture f = new Fixture(); Personagem target = f.done(f.plain("Jon", "0505"));
+        Personagem actor = f.joiner("Tyrion", "0101", "0505", target);
+        command(actor);
+        assertEquals(1, count(f.run(actor, target), Kind.JOIN_COMMANDS));
+        assertEquals(TurnReview.Level.INFO, first(f.run(actor, target), Kind.JOIN_COMMANDS).getLevel());
+        actor.getExercito().setComandante(target);
+        assertEquals(0, count(f.run(actor, target), Kind.JOIN_COMMANDS));
+        actor.setExercito(null); actor.addLiderados(f.plain("Ghost", "0101"));
+        assertEquals(0, count(f.run(actor, target), Kind.JOIN_COMMANDS));
+    }
+
+    @Test
+    void earlierTransfersDisbandsAndCombatSuppressSnapshotCommandWarnings() {
+        for (String code : new String[]{"780", "424", "425", "775", "785", "794", "230"}) {
+            Fixture f = new Fixture(); Personagem target = f.done(f.plain("Jon", "0505"));
+            Personagem actor = f.joiner("Tyrion", "0101", "0505", target); command(actor);
+            actor.getAcoes().get(0).getOrdem().setNumero(1870);
+            f.give(actor, earlier(code, 1780, target.getCodigo()));
+            assertEquals(0, count(f.run(actor, target), Kind.JOIN_COMMANDS), code);
+            actor.getAcoes().get(1).getOrdem().setNumero(2000);
+            assertEquals(1, count(f.run(actor, target), Kind.JOIN_COMMANDS), code);
+            actor.getAcoes().get(1).getOrdem().setNumero(0);
+            assertEquals(0, count(f.run(actor, target), Kind.JOIN_COMMANDS), "unknown precedence cannot prove failure");
+        }
+    }
+
+    @Test
+    void otherNationArmiesAndEarlierHideAwayMakeCommandPredictionUncertain() {
+        Fixture f = new Fixture(); Personagem target = f.done(f.plain("Jon", "0505"));
+        Personagem actor = f.joiner("Tyrion", "0101", "0505", target); command(actor);
+        Exercito other = new Exercito(); other.setCodigo("foreign"); other.setNacao(f.foreign("Davos", "0101").getNacao());
+        actor.getLocal().addExercito(other);
+        assertEquals(0, count(f.run(actor, target), Kind.JOIN_COMMANDS));
+        actor.getLocal().getExercitos().clear();
+        actor.getAcoes().get(0).getOrdem().setNumero(1870);
+        Personagem wizard = f.plain("Sansa", "0101"); f.give(wizard, earlier("132", 1132, actor.getCodigo()));
+        assertEquals(0, count(f.run(actor, target, wizard), Kind.JOIN_COMMANDS));
+    }
+
+    @Test
+    void earlierCommandTransferByForeignTargetSuppressesTheForeignArmyFinding() {
+        Fixture f = new Fixture(); Personagem target = f.foreign("Davos", "0505"); command(target);
+        Personagem actor = f.joiner("Tyrion", "0101", "0505", target);
+        actor.getAcoes().get(0).getOrdem().setNumero(1870);
+        f.give(target, earlier("780", 1780, "other"));
+        assertEquals(0, count(f.run(actor, target), Kind.JOIN_FOREIGN_ARMY));
+        target.getAcoes().get(0).getOrdem().setNumero(2000);
+        assertEquals(1, count(f.run(actor, target), Kind.JOIN_FOREIGN_ARMY));
+    }
+
+    @Test
+    void plannedDiplomacyInEitherDirectionSuppressesTheSnapshotAllianceFinding() {
+        for (boolean reverse : new boolean[]{false, true}) {
+            Fixture f = new Fixture(); Personagem target = f.foreign("Davos", "0505");
+            Personagem actor = f.joiner("Tyrion", "0101", "0505", target);
+            actor.getAcoes().get(0).getOrdem().setNumero(1870);
+            f.nation.addRelacionamento(target.getNacao(), 0); target.getNacao().addRelacionamento(f.nation, 0);
+            Nacao source = reverse ? target.getNacao() : f.nation;
+            Nacao destination = reverse ? f.nation : target.getNacao();
+            source.setAcao(0, earlier("188", 1188, destination.getCodigo(), "2"));
+            assertEquals(0, count(f.run(actor, target), Kind.JOIN_DIPLOMACY));
+            source.getAcoes().get(0).getOrdem().setNumero(8838);
+            assertEquals(1, count(f.run(actor, target), Kind.JOIN_DIPLOMACY));
+            source.getAcoes().get(0).getOrdem().setNumero(1188);
+            source.getAcoes().get(0).getParametrosId().set(0, "another nation");
+            assertEquals(1, count(f.run(actor, target), Kind.JOIN_DIPLOMACY));
+        }
+    }
+
+    @Test
+    void earlierHideSelfHideCharacterAndHideAwayReportAConditionalConflict() {
+        for (String code : new String[]{"130", "131", "132"}) {
+            Fixture f = new Fixture(); Personagem target = f.plain("Jon", "0505");
+            Personagem actor = f.joiner("Tyrion", "0101", "0505", target);
+            actor.getAcoes().get(0).getOrdem().setNumero(1870);
+            Personagem caster = "131".equals(code) ? target : f.plain("Sansa", "0505");
+            f.give(caster, earlier(code, 1130, target.getCodigo()));
+            var findings = f.run(actor, target, caster);
+            assertEquals(1, count(findings, Kind.JOIN_HIDE_PLANNED), code);
+            assertEquals(0, count(findings, Kind.RENDEZVOUS));
+            caster.getAcoes().get(0).getOrdem().setNumero(2000);
+            assertEquals(0, count(f.run(actor, target, caster), Kind.JOIN_HIDE_PLANNED));
+            caster.getAcoes().get(0).getOrdem().setNumero(0);
+            assertEquals(0, count(f.run(actor, target, caster), Kind.JOIN_HIDE_PLANNED));
+        }
+    }
+
+    @Test
+    void anUnresolvableHideTargetAndAnInvalidSelfHideDoNotInventAConflict() {
+        Fixture f = new Fixture(); Personagem target = f.plain("Jon", "0505");
+        Personagem actor = f.joiner("Tyrion", "0101", "0505", target);
+        actor.getAcoes().get(0).getOrdem().setNumero(1870);
+        Personagem caster = f.plain("Sansa", "0505"); f.give(caster, earlier("130", 1130, "xxxxx"));
+        assertEquals(0, count(f.run(actor, target, caster), Kind.JOIN_HIDE_PLANNED));
+        f.give(target, earlier("130", 1130, target.getCodigo()));
+        assertEquals(0, count(f.run(actor, target, caster), Kind.JOIN_HIDE_PLANNED));
+        caster.getAcoes().get(0).getParametrosId().set(0, target.getCodigo());
+        caster.setLocal(f.hex("0909"));
+        assertEquals(0, count(f.run(actor, target, caster), Kind.JOIN_HIDE_PLANNED),
+                "Hide Character cannot reach a target in another hex");
+    }
+
+    @Test
+    void joinReviewDoesNotMutateOrdersArmiesOrRelationships() {
+        Fixture f = new Fixture(); Personagem target = f.foreign("Davos", "0505");
+        Personagem actor = f.joiner("Tyrion", "0101", "0505", target);
+        f.nation.addRelacionamento(target.getNacao(), 0);
+        PersonagemOrdem order = actor.getAcoes().get(0);
+        List<String> parameters = new ArrayList<>(order.getParametrosId());
+        assertEquals(1, count(f.run(actor, target), Kind.JOIN_DIPLOMACY));
+        assertEquals(1, count(f.run(actor, target), Kind.JOIN_DIPLOMACY));
+        org.junit.jupiter.api.Assertions.assertSame(order, actor.getAcoes().get(0));
+        assertEquals(parameters, order.getParametrosId());
+        assertEquals(0, f.nation.getRelacionamento(target.getNacao()));
+        assertTrue(target.getNacao().getRelacionamentos().isEmpty());
+        org.junit.jupiter.api.Assertions.assertNull(actor.getExercito());
+        org.junit.jupiter.api.Assertions.assertNull(target.getExercito());
+    }
+
+    private static void command(Personagem character) {
+        Exercito army = new Exercito(); army.setComandante(character); army.setNacao(character.getNacao());
+        character.setExercito(army);
+    }
+
+    private static PersonagemOrdem earlier(String code, int number, String... parameters) {
+        Ordem order = new Ordem(); order.setCodigo(code); order.setNome(code); order.setNumero(number);
+        order.setTipo("Esp"); order.setParametrosIde(new String[]{"None"});
+        PersonagemOrdem result = new PersonagemOrdem(); result.setOrdem(order);
+        result.setParametrosId(new ArrayList<>(Arrays.asList(parameters)));
+        return result;
     }
 
     // ----- the ;SCC; growth cap -----

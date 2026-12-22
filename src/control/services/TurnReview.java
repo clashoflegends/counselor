@@ -76,10 +76,11 @@ public final class TurnReview implements Serializable {
         SIZE_CAP,
         /** A MovUnir whose destination is not where the target will end the turn. */
         RENDEZVOUS,
+        JOIN_NPC, JOIN_HIDDEN, JOIN_DIPLOMACY, JOIN_FOREIGN_ARMY, JOIN_COMMANDS, JOIN_HIDE_PLANNED,
         /** Two players walking into the same empty hex. */
         CONVERGE,
         RECRUIT_ELIGIBILITY,
-        RECRUIT_LIMIT, RECRUIT_CAPACITY, RECRUIT_MATERIAL, RECRUIT_EQUIPMENT,
+        RECRUIT_LIMIT, RECRUIT_CAPACITY, RECRUIT_MATERIAL, RECRUIT_MOUNTS_PLANNED, RECRUIT_EQUIPMENT,
         RECRUIT_PROVISION, RECRUIT_GOLD,
         SAIL_CAPACITY, SAIL_CAPACITY_PLANNED, SAIL_CAPACITY_UNCERTAIN
     }
@@ -177,7 +178,7 @@ public final class TurnReview implements Serializable {
                 try {
                     addOpenSlot(ret, actor, ordensQtCheck, nationPackagesLimit);
                     addOrderFindings(ret, actor, observer, locais, world, hasCitySizeCap,
-                            ordensQtCheck, nationPackagesLimit);
+                            ordensQtCheck, nationPackagesLimit, actors);
                 } catch (RuntimeException ex) {
                     //A review is a convenience; never let one bad actor take the list down. LOGGED,
                     //not swallowed: a silent catch here is what hid a broken test fixture, and silent
@@ -248,7 +249,7 @@ public final class TurnReview implements Serializable {
 
     private static void addOrderFindings(List<Finding> out, BaseModel actor, Jogador observer,
             SortedMap<String, Local> locais, Collection<Personagem> world, boolean hasCitySizeCap,
-            ActorOffersOrders offersOrders, int nationPackagesLimit) {
+            ActorOffersOrders offersOrders, int nationPackagesLimit, Collection<BaseModel> actors) {
         for (Map.Entry<Integer, PersonagemOrdem> entry : actor.getAcoes().entrySet()) {
             final PersonagemOrdem po = entry.getValue();
             if (po == null || po.getOrdem() == null) {
@@ -256,7 +257,7 @@ public final class TurnReview implements Serializable {
             }
             addSizeCap(out, actor, observer, entry.getKey(), po, locais, hasCitySizeCap);
             addRendezvous(out, actor, entry.getKey(), po, locais, world, offersOrders,
-                    nationPackagesLimit);
+                    nationPackagesLimit, actors);
         }
     }
 
@@ -325,26 +326,25 @@ public final class TurnReview implements Serializable {
      * <b>Gated on parameter SHAPE, not order code.</b> A {@code Coordenada} followed by exactly
      * {@code Personagem_Nacao} is unique to MovUnir across the whole catalogue, and it covers its
      * codes (870 and 871, which the Judge routes to the same {@code executa870}; its direction-
-     * parameterised variant excludes itself) without naming any of them. The client could not gate on
-     * the code even if it wanted to: {@code model.Ordem} carries {@code nu_ordem}, never the
-     * {@code cd_ordem} the Judge dispatches on.
+     * parameterised variant excludes itself) without naming any of them. Execution precedence uses
+     * {@code nu_ordem}, separately from the dispatch code; never compare a dispatch code against
+     * an execution number when accounting for earlier orders.
      */
     private static void addRendezvous(List<Finding> out, BaseModel actor, int slot,
             PersonagemOrdem po, SortedMap<String, Local> locais, Collection<Personagem> world,
-            ActorOffersOrders offersOrders, int nationPackagesLimit) {
+            ActorOffersOrders offersOrders, int nationPackagesLimit, Collection<BaseModel> actors) {
         if (!(actor instanceof Personagem) || !isJoinLeaderShape(po)) {
             return;
         }
-        final Local dest = acaoFacade.getLocalDestination((Personagem) actor, po, locais);
-        if (dest == null) {
-            return;
-        }
         final Personagem target = byIdent(po.getParametrosId().get(1), (Personagem) actor, world);
+        if (JoinOrderReview.add(out, (Personagem) actor, target, slot, po, actors, world)) return;
         if (target == null) {
             //the combo is editable, so the parameter can hold text that names nobody. Saying nothing
             //beats inventing a verdict about a character we cannot find.
             return;
         }
+        final Local dest = acaoFacade.getLocalDestination((Personagem) actor, po, locais);
+        if (dest == null) return;
         final Local plannedEnd = personagemFacade.getLocalDestination(target, locais,
                 pc -> hasOpenSlot(pc, offersOrders, nationPackagesLimit));
         if (plannedEnd == null || dest.equals(plannedEnd)) {
@@ -395,7 +395,7 @@ public final class TurnReview implements Serializable {
      * therefore yields null and the check stays silent. Measured, that ambiguity is real but small:
      * 54 of 1,546 could-not-attempt rows and 253 of 15,453 successes.
      */
-    private static Personagem byIdent(String ident, Personagem actor, Collection<Personagem> world) {
+    static Personagem byIdent(String ident, Personagem actor, Collection<Personagem> world) {
         if (ident == null || actor == null) {
             return null;
         }

@@ -496,6 +496,8 @@ public final class TurnReviewDialog extends JDialog {
                 return String.format(tx("REVIEW.RECRUIT_CAPACITY", "%s: combined recruitment demand is %s slots; current capacity is %s (including conditional orders)."), args);
             case RECRUIT_MATERIAL:
                 return String.format(tx("REVIEW.RECRUIT_MATERIAL", "%s: recruitment requests need %s: %s; current stock %s (including conditional orders)."), args);
+            case RECRUIT_MOUNTS_PLANNED:
+                return String.format(tx("REVIEW.RECRUIT_MOUNTS_PLANNED", "%s: recruitment needs %s mounts; current stock %s; planned Conjure Mounts %s; uncovered demand %s. Only spells before each recruitment count, assuming success."), args);
             case RECRUIT_EQUIPMENT:
                 return String.format(tx("REVIEW.RECRUIT_EQUIPMENT", "%s: %s demand for weapons %s, armour %s; %s left after recruitment requests. Equipment may be reduced; troop counts may still fit."), args);
             case RECRUIT_PROVISION:
@@ -514,6 +516,18 @@ public final class TurnReviewDialog extends JDialog {
             case RENDEZVOUS:
                 return String.format(tx("REVIEW.RENDEZVOUS",
                         "%s moves to %s, but %s is heading for %s, so they will not meet."), args);
+            case JOIN_NPC:
+                return String.format(tx("REVIEW.JOIN_NPC", "%s cannot join %s: the target is an NPC."), args);
+            case JOIN_HIDDEN:
+                return String.format(tx("REVIEW.JOIN_HIDDEN", "%s cannot join %s: the target's hiding power prevents this order from targeting them."), args);
+            case JOIN_DIPLOMACY:
+                return String.format(tx("REVIEW.JOIN_DIPLOMACY", "%s cannot join %s with the current diplomatic relations: both nations must be allies."), args);
+            case JOIN_FOREIGN_ARMY:
+                return String.format(tx("REVIEW.JOIN_FOREIGN_ARMY", "%s cannot join %s while the target commands another nation's army or navy."), args);
+            case JOIN_COMMANDS:
+                return String.format(tx("REVIEW.JOIN_COMMANDS", "%s commands an army or navy and cannot use Move & Join while still in command."), args);
+            case JOIN_HIDE_PLANNED:
+                return String.format(tx("REVIEW.JOIN_HIDE_PLANNED", "%s plans to join %s, but an earlier Hide order from %s will prevent the join if it succeeds."), args);
             case CONVERGE:
                 return String.format(tx("REVIEW.CONVERGE",
                         "%s: %s are both moving into the same empty hex."), args);

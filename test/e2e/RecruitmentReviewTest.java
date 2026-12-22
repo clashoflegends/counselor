@@ -49,6 +49,15 @@ class RecruitmentReviewTest {
         Personagem recruit(int qty, String weapon, String armour) {
             return order("411", Integer.toString(qty), "inf", weapon, armour, "0");
         }
+        Personagem conjure(int skill) {
+            Personagem wizard = order("332");
+            wizard.setPericiaMagoNatural(skill);
+            return wizard;
+        }
+        void requireMounts() {
+            ability(troop, ";TCM;", 1);
+            city.setEstoque(products[6], 0);
+        }
         List<Finding> run() { return RecruitmentReview.compute(actors,me,game); }
     }
 
@@ -78,6 +87,116 @@ class RecruitmentReviewTest {
         assertArrayEquals(new String[]{"City","FE","600","500"},first(f.run(),Kind.RECRUIT_MATERIAL).getArgs());
         assertEquals(500,f.city.getEstoque(f.products[2])); assertEquals(2,f.actors.size());
         assertEquals(1,count(f.run(),Kind.RECRUIT_MATERIAL));
+    }
+
+    @Test void conjuredMountsCoverRecruitmentRegardlessOfActorOrSlotOrderWithoutMutation() {
+        Fixture f = new Fixture(); f.requireMounts();
+        f.recruit(200, "no", "no");
+        Personagem wizard = f.conjure(20);
+        PersonagemOrdem spell = wizard.getAcoes().remove(0); wizard.setAcao(2, spell);
+        assertTrue(f.run().isEmpty());
+        assertTrue(f.run().isEmpty(), "review must not consume or accumulate planned mounts");
+        assertEquals(0, f.city.getEstoque(f.products[6]));
+        assertEquals(20, wizard.getPericiaMago());
+        assertSame(spell, wizard.getAcoes().get(2));
+    }
+
+    @Test void plannedMountsAreSharedAcrossRecruitsAndResidualWarningIncludesSupply() {
+        Fixture f = new Fixture(); f.requireMounts();
+        f.city.setEstoque(f.products[6], 10);
+        f.conjure(10); f.recruit(70, "no", "no"); f.recruit(60, "no", "no");
+        var rows = f.run();
+        assertEquals(1, rows.size());
+        assertEquals(0, count(rows, Kind.RECRUIT_MATERIAL));
+        assertArrayEquals(new String[]{"City", "130", "10", "100", "20"},
+                first(rows, Kind.RECRUIT_MOUNTS_PLANNED).getArgs());
+        assertEquals(control.services.TurnReview.Level.WARN, rows.get(0).getLevel());
+    }
+
+    @Test void multipleWizardsCombineButDuplicateActorReferencesDoNotMultiplySupply() {
+        Fixture f = new Fixture(); f.requireMounts();
+        Personagem wizard = f.conjure(10); f.conjure(5);
+        f.actors.add(wizard); f.recruit(160, "no", "no");
+        assertArrayEquals(new String[]{"City", "160", "0", "150", "10"},
+                first(f.run(), Kind.RECRUIT_MOUNTS_PLANNED).getArgs());
+    }
+
+    @Test void laterOrEqualSpellsCannotCoverEarlierRecruitment() {
+        for (int number : new int[]{411, 500}) {
+            Fixture f = new Fixture(); f.requireMounts();
+            f.conjure(30).getAcoes().get(0).getOrdem().setNumero(number);
+            f.recruit(200, "no", "no");
+            assertEquals(1, count(f.run(), Kind.RECRUIT_MATERIAL));
+            assertEquals(0, count(f.run(), Kind.RECRUIT_MOUNTS_PLANNED));
+        }
+    }
+
+    @Test void supplyAfterAnEarlyRecruitCannotRetroactivelyRemoveItsShortfall() {
+        Fixture f = new Fixture(); f.requireMounts();
+        f.conjure(20);
+        f.recruit(50, "no", "no").getAcoes().get(0).getOrdem().setNumero(300);
+        f.recruit(50, "no", "no");
+        assertArrayEquals(new String[]{"City", "100", "0", "200", "50"},
+                first(f.run(), Kind.RECRUIT_MOUNTS_PLANNED).getArgs());
+    }
+
+    @Test void spellsInAnotherCityAndReadOnlyAlliedOrdersDoNotSupplyThisCity() {
+        Fixture f = new Fixture(); f.requireMounts();
+        Personagem elsewhere = f.conjure(30);
+        Cidade other = new Cidade(); other.setTamanho(3); other.setNacao(f.nation);
+        Local local = new Local(); local.setCodigo("0202"); local.setCidade(other); other.setLocal(local);
+        elsewhere.setLocal(local);
+        Personagem ally = f.conjure(30);
+        Nacao alliedNation = new Nacao(); alliedNation.setCodigo("ally"); alliedNation.setNome("Ally");
+        Jogador otherPlayer = new Jogador(); otherPlayer.setCodigo("other"); otherPlayer.setNome("Other");
+        alliedNation.setOwner(otherPlayer); ally.setNacao(alliedNation);
+        f.recruit(200, "no", "no");
+        assertEquals(1, count(f.run(), Kind.RECRUIT_MATERIAL));
+        assertEquals(0, count(f.run(), Kind.RECRUIT_MOUNTS_PLANNED));
+    }
+
+    @Test void noWizardSkillAndMalformedInputsDoNotHideShortagesOrOtherMaterials() {
+        Fixture f = new Fixture(); f.requireMounts(); f.actors.add(null);
+        f.conjure(0); f.order("330", "bad").setPericiaMagoNatural(20);
+        f.recruit(20, "no", "no");
+        assertEquals(1, count(f.run(), Kind.RECRUIT_MATERIAL));
+        f.conjure(20); ability(f.troop, ";TEI10;", 10); f.city.setEstoque(f.products[2], 0);
+        var rows = f.run();
+        assertEquals(1, rows.size());
+        assertEquals("FE", first(rows, Kind.RECRUIT_MATERIAL).getArgs()[1]);
+    }
+
+    @Test void effectiveWizardSkillAndCapitalOrderBonusDetermineMountQuantity() {
+        Fixture f = new Fixture(); f.requireMounts();
+        Personagem wizard = f.conjure(10); wizard.setPericiaMago(15);
+        f.nation.setCapital(f.city); ability(f.nation, ";PSC;", 5);
+        f.recruit(200, "no", "no"); assertTrue(f.run().isEmpty());
+        f.nation.setCapital(null);
+        assertEquals("50", first(f.run(), Kind.RECRUIT_MOUNTS_PLANNED).getArgs()[4]);
+    }
+
+    @Test void legacyConjurationUsesKnownSpellAndNaturalSkillWithRequestedQuantityCap() {
+        Fixture f = new Fixture(); f.requireMounts();
+        Personagem wizard = f.order("330", "508", "80"); wizard.setPericiaMagoNatural(10);
+        wizard.setPericiaMago(100);
+        Feitico spell = new Feitico(); spell.setNumero(508); spell.setValor(10);
+        wizard.addFeitico(spell, 50);
+        f.recruit(100, "no", "no");
+        assertEquals("20", first(f.run(), Kind.RECRUIT_MOUNTS_PLANNED).getArgs()[4]);
+        wizard.getAcoes().get(0).getParametrosId().set(1, "1000");
+        assertTrue(f.run().isEmpty());
+        wizard.getAcoes().get(0).getParametrosId().set(1, "");
+        assertTrue(f.run().isEmpty());
+        wizard.getFeiticos().clear();
+        assertEquals(1, count(f.run(), Kind.RECRUIT_MATERIAL));
+    }
+
+    @Test void musterAndGarrisonRecruitmentAlsoUseTheSameMountSupply() {
+        Fixture f = new Fixture(); f.requireMounts(); f.city.setTamanho(4);
+        f.nation.addCidade(f.city); f.conjure(20); f.order("401", "inf");
+        assertEquals("200", first(f.run(), Kind.RECRUIT_MOUNTS_PLANNED).getArgs()[4]);
+        f.actors.remove(f.actors.size() - 1); f.order("413", "200", "inf", "no", "no", "0");
+        assertTrue(f.run().isEmpty());
     }
 
     @Test void equipmentCannotSpendRecruitmentOrOtherEquipmentStockTwice() {

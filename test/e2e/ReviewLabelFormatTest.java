@@ -93,17 +93,24 @@ class ReviewLabelFormatTest {
                 return 4;
             case RECRUIT_ELIGIBILITY:
             case RECRUIT_GOLD:
+            case JOIN_NPC:
+            case JOIN_HIDDEN:
+            case JOIN_DIPLOMACY:
+            case JOIN_FOREIGN_ARMY:
                 return 2;
             case RECRUIT_LIMIT:
             case RECRUIT_CAPACITY:
             case RECRUIT_PROVISION:
+            case JOIN_HIDE_PLANNED:
                 return 3;
             case RECRUIT_MATERIAL:
                 return 4;
             case RECRUIT_EQUIPMENT:
+            case RECRUIT_MOUNTS_PLANNED:
                 return 5;
             case OPEN_SLOT:
             case OPEN_PACKAGE:
+            case JOIN_COMMANDS:
                 return 1;                   // the actor's name
             case SIZE_CAP:
                 return 3;                   // city, blocking city, its hex

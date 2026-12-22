@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Move & Join review now explains known NPC, hiding, diplomacy and army-command conflicts, accounting for earlier planned changes instead of warning solely from the starting state.
+- Recruitment review now counts planned Conjure Mounts spells before recruitment in the same city, sharing their supply across orders and warning only about uncovered mount demand.
 - Range contours now show their distance at each of the six corner hexes, with matching colors and readable labels across map styles and zoom levels.
 
 ## 15-DEC-2026 - v2.1.954
