@@ -1,5 +1,9 @@
 # What's New in Counselor
 
+## Unreleased
+
+- Range contours now show their distance at each of the six corner hexes, with matching colors and readable labels across map styles and zoom levels.
+
 ## 15-DEC-2026 - v2.1.954
 
 ### Simpler, safer Windows setup

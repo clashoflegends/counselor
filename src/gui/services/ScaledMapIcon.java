@@ -3,6 +3,7 @@ package gui.services;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Image;
@@ -27,6 +28,7 @@ public class ScaledMapIcon implements Icon {
 
     /** On-screen thickness of the range outline, in device pixels (kept constant across zoom levels). */
     private static final float RANGE_STROKE_PX = 4f;
+    private static final Font RANGE_LABEL_FONT = new Font(Font.DIALOG, Font.BOLD, 14);
     /** Matches the ColorHexRange default in MapaControler - keep the two in step. */
     public static final Color RANGE_COLOR_DEFAULT = Color.WHITE;
 
@@ -254,8 +256,38 @@ public class ScaledMapIcon implements Icon {
                 g2.setColor(rangeColor);
                 g2.draw(rangeOutline);
             }
+            paintDistanceLabels(g2);
         } finally {
             g2.dispose();
+        }
+    }
+
+    /** Fixed screen-size numbers on the six corner hexes; dark backing reads on every tileset. */
+    private void paintDistanceLabels(Graphics2D g2) {
+        if (distanceRings.isEmpty()) return;
+        Graphics2D labels = (Graphics2D) g2.create();
+        try {
+            labels.scale(1 / zoom, 1 / zoom);
+            labels.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            labels.setFont(RANGE_LABEL_FONT);
+            var metrics = labels.getFontMetrics();
+            for (var ring : distanceRings) {
+                String text = Integer.toString(ring.distance());
+                double width = metrics.stringWidth(text) + 10, height = metrics.getHeight() + 4;
+                for (var corner : ring.corners()) {
+                    double x = corner.x() * zoom, y = corner.y() * zoom;
+                    var badge = new java.awt.geom.RoundRectangle2D.Double(x - width / 2, y - height / 2, width, height, 8, 8);
+                    labels.setColor(new Color(15, 20, 28, 235));
+                    labels.fill(badge);
+                    labels.setStroke(new BasicStroke(1f));
+                    labels.setColor(ring.color());
+                    labels.draw(badge);
+                    labels.drawString(text, (float) (x - metrics.stringWidth(text) / 2.0),
+                            (float) (y + (metrics.getAscent() - metrics.getDescent()) / 2.0));
+                }
+            }
+        } finally {
+            labels.dispose();
         }
     }
 
