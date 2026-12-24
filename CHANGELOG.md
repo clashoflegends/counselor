@@ -1,5 +1,14 @@
 # What's New in Counselor
 
+## Unreleased
+
+### Finances and order costs
+
+- The forecast now accounts for more army upkeep discounts, including Naval Stores for ships anchored at your own docks or ports. Order fees reflect the skill required by the order and your nation's powers.
+- Recruitment estimates include troop discounts and charge for a new army only once per commander. Editing or reloading orders keeps the cost on the first recruitment.
+- Improved estimates for bridges, docks, city upgrades and money transfers. Fortify City now shows the reduced cost when forced labour applies.
+- Reloading orders refreshes the gold total even when it drops to zero. When you load orders manually, Counselor reports incomplete recruitment orders and continues loading the remaining orders.
+
 ## 22-DEC-2026 - v2.1.955
 
 ### Clearer order review
