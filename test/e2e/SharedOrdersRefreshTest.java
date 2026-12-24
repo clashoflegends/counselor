@@ -1,6 +1,7 @@
 package e2e;
 
 import baseLib.BaseModel;
+import control.services.OrderImport;
 import control.services.SharedOrdersRefresh;
 import java.time.Instant;
 import java.util.List;
@@ -99,11 +100,24 @@ class SharedOrdersRefreshTest {
         action.setCodigo("411");
         Comando c = command(true);
         c.addComando(shared, action, List.of(), List.of(), null);
-        var prepared = SharedOrdersRefresh.prepare(c, game, actors, Map.of("411", action));
-        assertThrows(IndexOutOfBoundsException.class, () -> SharedOrdersRefresh.apply(prepared, forecasts,
-                (po,n) -> new business.facade.AcaoFacade().getCusto(po,n,null,null)));
+        assertThrows(IllegalArgumentException.class, () ->
+                SharedOrdersRefresh.prepare(c, game, actors, Map.of("411", action)));
         assertSame(previous, shared.getAcao(0)); assertSame(previousAbsent, absent.getAcao(0));
         assertEquals(java.util.Set.of(previous, previousAbsent), forecasts.get(theirs));
         assertEquals(1, own.getAcaoSize());
+    }
+
+    @Test void truncatedRecruitmentIsReportedLocallyAndRejectsTheWholeSharedRefresh() {
+        action.setCodigo("413");
+        Comando c = command(true);
+        c.addComando(shared, action, List.of("10"), List.of("10"), null);
+        c.addComando(absent, action, List.of("", "ship"), List.of("", "Ships"), null);
+        var errors = new java.util.ArrayList<String>();
+        assertEquals(List.of(c.getOrdens().get(1)), OrderImport.localOrders(c.getOrdens(), errors));
+        assertEquals(List.of(c.getOrdens().get(0).getOrdemDisplay()), errors);
+        assertThrows(IllegalArgumentException.class, () ->
+                SharedOrdersRefresh.prepare(c, game, actors, Map.of("413", action)));
+        assertEquals(1, shared.getAcaoSize());
+        assertEquals(1, absent.getAcaoSize());
     }
 }

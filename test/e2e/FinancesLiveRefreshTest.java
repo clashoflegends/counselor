@@ -3,6 +3,8 @@ package e2e;
 import baseLib.BaseModel;
 import control.facade.WorldFacadeCounselor;
 import control.support.ActorInterfaceFactory;
+import control.support.ControlBase;
+import control.support.DispatchManager;
 import gui.tabs.TabFinancesGui;
 import javax.swing.table.TableModel;
 import model.Nacao;
@@ -51,6 +53,31 @@ class FinancesLiveRefreshTest {
     }
 
     /** Saving an order must move the cells of the tab the player is looking at. */
+    @Test
+    void cleanReloadWithNoPayableOrdersRefreshesTheMoneyLabel() {
+        var actor = TestWorld.freshPersonagem(wfc);
+        var nation = actor.getNacao();
+        var tab = newFinancesTab();
+        var observer = new ControlBase() {
+            int label = -1;
+            @Override public void receiveDispatch(int message, String ignored) {
+                if (message == DispatchManager.SET_LABEL_MONEY) {
+                    label = wfc.getNacaoOrderCost(nation);
+                }
+            }
+        };
+        var dispatch = DispatchManager.getInstance();
+        dispatch.registerForMsg(DispatchManager.SET_LABEL_MONEY, observer);
+        save(actor);
+        assertEquals(2000, observer.label);
+        assertEquals(-observer.label, costCell(tab, nation));
+        actor.remAcoes();
+        dispatch.sendDispatchForMsg(DispatchManager.CLEAR_FINANCES_FORECAST, "");
+        dispatch.sendDispatchForMsg(DispatchManager.ACTIONS_RELOAD, "");
+        assertEquals(0, costCell(tab, nation));
+        assertEquals(0, observer.label);
+    }
+
     @Test
     void savingAnOrderUpdatesTheVisibleTable() {
         final BaseModel pc = TestWorld.freshPersonagem(wfc);

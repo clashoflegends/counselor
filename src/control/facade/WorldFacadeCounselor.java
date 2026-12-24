@@ -17,6 +17,8 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -40,6 +42,7 @@ import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import persistence.local.WorldManager;
 import persistenceCommons.PersistenceException;
+import persistenceCommons.SysApoio;
 import persistenceCommons.XmlManager;
 
 /**
@@ -350,11 +353,29 @@ public class WorldFacadeCounselor implements Serializable {
     }
 
     public int getNacaoOrderCost(Nacao nacao) {
-        int cost = 0;
-        for (PersonagemOrdem po : getMapPersonagemOrdens(nacao)) {
-            cost += getOrderCost(po, nacao);
+        return getOrderCosts(nacao, getMapPersonagemOrdens(nacao)).values().stream()
+                .mapToInt(Integer::intValue).sum();
+    }
+
+    /** Rebuild reservations on every edit or reload. The first recruitment pays for a new army. */
+    public Map<PersonagemOrdem, Integer> getOrderCosts(Nacao nation, Set<PersonagemOrdem> orders) {
+        Set<Personagem> newArmies = new HashSet<>();
+        Map<PersonagemOrdem, Integer> costs = new LinkedHashMap<>();
+        // Saved and reloaded orders keep the slot in the actor's map, not in the order itself.
+        Set<PersonagemOrdem> ordered = new LinkedHashSet<>();
+        if (orders.size() > 1) {
+            for (Personagem pc : nation.getPersonagens()) {
+                for (PersonagemOrdem order : pc.getAcoes().values()) {
+                    if (orders.contains(order)) ordered.add(order);
+                }
+            }
         }
-        return cost;
+        // Imports can reach the finance controller before the actor's slot is updated.
+        ordered.addAll(orders);
+        for (PersonagemOrdem order : ordered) {
+            costs.put(order, quote(order, nation, newArmies));
+        }
+        return costs;
     }
 
     /**
@@ -381,7 +402,41 @@ public class WorldFacadeCounselor implements Serializable {
     }
 
     public int getOrderCost(PersonagemOrdem po, Nacao nacao) {
-        return acaoFacade.getCusto(po, nacao, this.getCenario(), this.getMercado());
+        // Standalone quotes also keep zero-price troops that require a new army in the saved set.
+        return quote(po, nacao, null);
+    }
+
+    private int quote(PersonagemOrdem order, Nacao nation, Set<Personagem> newArmies) {
+        if (order == null || order.getOrdem() == null) return 0;
+        if ("946".equals(order.getOrdem().getCodigo()) && !getNacoes().isEmpty()) {
+            if (order.getParametrosId() == null || order.getParametrosId().size() < 2) return 0;
+            int recipient = SysApoio.parseInt(order.getParametrosId().get(0));
+            if (getNacoes().values().stream().noneMatch(n -> n.isAtiva()
+                    && SysApoio.parseInt(n.getCodigo()) == recipient)) return 0;
+        }
+        return acaoFacade.forecastCost(order, nation, getCenario(), getMercado(), getPartida(), newArmies);
+    }
+
+    /** Price the changed slot independently of the order in which UI observers receive the edit. */
+    public int getDisplayedOrderCost(PersonagemOrdem order, Nacao nation) {
+        if (isRecruitment(order) && nation != null) {
+            for (Personagem pc : nation.getPersonagens()) {
+                if (!java.util.Objects.equals(pc.getNome(), order.getNome())) continue;
+                Set<Personagem> reserved = new HashSet<>();
+                for (PersonagemOrdem slot : pc.getAcoes().values()) {
+                    if (slot == order) break;
+                    if (isRecruitment(slot)) quote(slot, nation, reserved);
+                }
+                return quote(order, nation, reserved);
+            }
+        }
+        return getOrderCost(order, nation);
+    }
+
+    private static boolean isRecruitment(PersonagemOrdem order) {
+        if (order == null || order.getOrdem() == null) return false;
+        String code = order.getOrdem().getCodigo();
+        return "411".equals(code) || "413".equals(code);
     }
 
     public Nacao getNacao(String idNacao) {

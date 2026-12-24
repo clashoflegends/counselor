@@ -47,6 +47,9 @@ public final class SharedOrdersRefresh {
             }
         }
         for (ComandoDetail detail : command.getOrdens()) {
+            if (OrderImport.missingRecruitParameters(detail)) {
+                throw new IllegalArgumentException("Incomplete shared recruitment order");
+            }
             BaseModel actor = byCode.get(detail.getActorCodigo());
             Ordem action = available.get(detail.getOrdemCodigo());
             if (actor == null || action == null || !String.valueOf(actor.getNacao().getId()).equals(detail.getNacaoCodigo())

@@ -152,6 +152,8 @@ public class FinancasControler extends ControlBase implements Serializable, Acti
             if (tabGui.getNacaoSelecionada() != null) {
                 tabGui.setProjecaoModel(getProjecaoTableModel(tabGui.getNacaoSelecionada()));
             }
+            // A clean load can leave zero costed orders, so no individual save refreshed the label.
+            getDispatchManager().sendDispatchForMsg(DispatchManager.SET_LABEL_MONEY, "");
         }
         if (msgName == DispatchManager.CLEAR_FINANCES_FORECAST) {
             for (Set<PersonagemOrdem> lists : WFC.getMapPersonagemOrdens().values()) {

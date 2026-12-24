@@ -5,7 +5,7 @@
 package control.services;
 
 import baseLib.GenericoTableModel;
-import business.facade.AcaoFacade;
+import business.rules.NavalUpkeepRules;
 import business.facade.CenarioFacade;
 import business.facade.NacaoFacade;
 import control.facade.WorldFacadeCounselor;
@@ -38,7 +38,6 @@ public class FinancasConverter implements Serializable {
     private static final NacaoFacade nacaoFacade = new NacaoFacade();
     private static final CenarioFacade cenarioFacade = new CenarioFacade();
     private static final WorldFacadeCounselor WFC = WorldFacadeCounselor.getInstance();
-    private static final AcaoFacade acaoFacade = new AcaoFacade();
     private static final BundleManager labels = SettingsManager.getInstance().getBundleManager();
     public static final int SIZE = 14;
 
@@ -68,16 +67,38 @@ public class FinancasConverter implements Serializable {
         return model;
     }
 
-    /*
-     Exércitos/Esquadras 	3.600
-     Centros Pop. 	3.750
-     Personagens 	9.000
-     Total 	16.350
-     Nível atual de Impostos 	40%
-     Arrecadação esperada para o próximo turno 	15.850
-     Resultado esperado para o próximo turno 	-500
-     Reservas de Ouro 	49.500
-     */
+    /** Percentage credits use gross upkeep. Naval Stores alone uses the remaining ship cost. */
+    static int armyCredits(Nacao nation, Collection<Exercito> armies, int paymentTurn) {
+        long credits = nacaoFacade.getDescontoExercitoNacao(nation, armies)
+                + NavalUpkeepRules.discount(nation, armies, paymentTurn);
+        boolean early = paymentTurn <= 5 && nation.hasHabilidade(";PAU;");
+        if (!early && !nation.hasHabilidade(";PUT1;") && !nation.hasHabilidade(";PUT;")
+                && !nation.hasHabilidade(";PDG;")) return (int) credits;
+
+        long all = 0, towers = 0, castles = 0, garrisons = 0;
+        for (Exercito army : armies) {
+            if (army.getNacao() != nation) continue;
+            long gross = 0;
+            for (var platoon : army.getPelotoes().values()) {
+                gross += (long) platoon.getQtd() * platoon.getTipoTropa().getUpkeepMoney();
+            }
+            all += gross;
+            var city = army.getLocal() == null ? null : army.getLocal().getCidade();
+            if (city == null || city.getTamanho() <= 0 || city.getNacao() != nation) continue;
+            if (city.getFortificacao() >= 1) towers += gross;
+            if (city.getFortificacao() >= 3) castles += gross;
+            if (army.isGarrison()) garrisons += gross;
+        }
+        // Round once per power across the nation. PDG specifies the portion still payable.
+        if (early) credits += all * nation.getHabilidadeValor(";PAU;") / 100;
+        credits += towers * nation.getHabilidadeValor(";PUT1;") / 100;
+        credits += castles * nation.getHabilidadeValor(";PUT;") / 100;
+        if (nation.hasHabilidade(";PDG;")) {
+            credits += garrisons - garrisons * nation.getHabilidadeValor(";PDG;") / 100;
+        }
+        return Math.toIntExact(credits);
+    }
+
     /**
      * The bottom line of the next-turn forecast for a nation: treasury, plus revenue, minus upkeep,
      * minus what this turn's saved orders commit, minus gold decay.
@@ -91,8 +112,7 @@ public class FinancasConverter implements Serializable {
         final ListFactory lf = new ListFactory();
         final Collection<Exercito> exercitosAll = lf.listExercitos().values();
         final int exercitos = nacaoFacade.getCustoExercitoNacao(nacao, exercitosAll) * -1;
-        final int exeBonus = nacaoFacade.getDescontoExercitoNacao(nacao, exercitosAll)
-                + business.rules.NavalUpkeepRules.discount(nacao,exercitosAll,WFC.getTurno());
+        final int exeBonus = armyCredits(nacao, exercitosAll, WFC.getTurno() + 1);
         final int cidadesUpkeep = nacaoFacade.getCustoCidades(nacao, cenario) * -1;
         final int personagens = nacaoFacade.getCustoPersonagens(nacao, cenario) * -1;
         final int arrecadacao = nacaoFacade.getArrecadacao(nacao)+nacaoFacade.getTollIncome(nacao,WFC.getLocais());
@@ -117,9 +137,9 @@ public class FinancasConverter implements Serializable {
             ListFactory lf = new ListFactory();
             int ii = 0;
             int valorAcoes = 0;
-            int exercitos = nacaoFacade.getCustoExercitoNacao(nacao, lf.listExercitos().values()) * -1;
-            int exeBonus = nacaoFacade.getDescontoExercitoNacao(nacao, lf.listExercitos().values())
-                    + business.rules.NavalUpkeepRules.discount(nacao,lf.listExercitos().values(),WFC.getTurno());
+            Collection<Exercito> armies = lf.listExercitos().values();
+            int exercitos = -nacaoFacade.getCustoExercitoNacao(nacao, armies);
+            int exeBonus = armyCredits(nacao, armies, WFC.getTurno() + 1);
             int cidadesUpkeep = nacaoFacade.getCustoCidades(nacao, cenario) * -1;
             int personagens = nacaoFacade.getCustoPersonagens(nacao, cenario) * -1;
             int arrecadacao = nacaoFacade.getArrecadacao(nacao)+nacaoFacade.getTollIncome(nacao,WFC.getLocais());
@@ -160,12 +180,11 @@ public class FinancasConverter implements Serializable {
                 dados[ii][0] = " ";
                 dados[ii++][1] = null;
 
-                for (PersonagemOrdem po : listPo) {
+                for (var entry : WFC.getOrderCosts(nacao, listPo).entrySet()) {
+                    PersonagemOrdem po = entry.getKey();
                     dados[ii][0] = String.format("%s - %s", po.getNome(), po.getOrdem().getDescricao());
-                    dados[ii++][1] = WFC.getOrderCost(po, nacao) * -1;
-                    valorAcoes -= WFC.getOrderCost(po, nacao);
-                    //dados[ii++][1] = acaoFacade.getCusto(po, nacao) * -1;
-                    //valorAcoes -= acaoFacade.getCusto(po, nacao);
+                    dados[ii++][1] = -entry.getValue();
+                    valorAcoes -= entry.getValue();
                 }
                 dados[ii][0] = labels.getString("FINANCAS.COST.ACTIONS");
                 dados[ii++][1] = valorAcoes;

@@ -2,8 +2,12 @@ package e2e;
 
 import baseLib.BaseModel;
 import control.facade.WorldFacadeCounselor;
+import control.support.ActorInterfacePersonagem;
+import control.support.ControlBase;
+import control.support.DispatchManager;
 import model.Nacao;
 import model.Ordem;
+import model.Personagem;
 import model.PersonagemOrdem;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -11,6 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -40,6 +45,101 @@ class OrderCostForecastTest {
     @BeforeEach
     void emptyTheForecast() {
         wfc.getMapPersonagemOrdens(nacao).clear();
+    }
+
+    @Test
+    void twoRecruitmentsReserveOneArmyAndClearingTheFirstMovesTheFee() {
+        Nacao nation = new Nacao();
+        Personagem commander = new Personagem();
+        commander.setCodigo("commander");
+        commander.setNome("Commander");
+        commander.setNacao(nation);
+        Ordem recruit = new Ordem();
+        recruit.setCodigo("411");
+        recruit.setTipoPersonagem("C");
+        var troop = wfc.getCenario().getTipoTropas().values().iterator().next();
+        var first = TestWorld.buildOrder(commander, recruit, "1", troop.getCodigo());
+        var second = TestWorld.buildOrder(commander, recruit, "2", troop.getCodigo());
+        commander.setAcao(0, first);
+        commander.setAcao(1, second);
+        try {
+            wfc.addNacaoPersonagemOrdens(nation, second);
+            wfc.addNacaoPersonagemOrdens(nation, first);
+            var costs = wfc.getOrderCosts(nation, wfc.getMapPersonagemOrdens(nation));
+            int price = troop.getRecruitCostMoney();
+            assertEquals(5000 + price, costs.get(first));
+            assertEquals(2 * price, costs.get(second));
+            assertEquals(5000 + 3 * price, wfc.getNacaoOrderCost(nation));
+            wfc.remNacaoPersonagemOrdens(nation, first);
+            assertEquals(5000 + 2 * price, wfc.getNacaoOrderCost(nation));
+            assertNull(commander.getExercito());
+        } finally {
+            wfc.getMapPersonagemOrdens().remove(nation);
+        }
+    }
+
+    @Test
+    void liveSlotsAssignTheSameArmyFeeAsReloadEvenWhenEditedInReverse() {
+        Nacao nation = new Nacao();
+        Personagem commander = new Personagem();
+        commander.setCodigo("officer");
+        commander.setNome("Officer");
+        commander.setNacao(nation);
+        ActorInterfacePersonagem actor = new ActorInterfacePersonagem();
+        actor.setPersonagem(commander);
+        Ordem recruit = new Ordem();
+        recruit.setCodigo("411");
+        recruit.setTipoPersonagem("C");
+        var troop = wfc.getCenario().getTipoTropas().values().iterator().next();
+        int price = troop.getRecruitCostMoney();
+        var first = TestWorld.buildOrder(commander, recruit, "1", troop.getCodigo());
+        var second = TestWorld.buildOrder(commander, recruit, "2", troop.getCodigo());
+        var observer = new ControlBase() {
+            final java.util.List<Integer> status = new java.util.ArrayList<>();
+            @Override public void receiveDispatch(Nacao n, PersonagemOrdem before, PersonagemOrdem after) {
+                if (n != nation) return;
+                status.add(wfc.getDisplayedOrderCost(after == null ? before : after, n));
+            }
+        };
+        DispatchManager.getInstance().register(observer);
+        try {
+            actor.doOrderSave(1, second);
+            actor.doOrderSave(0, first);
+            actor.doOrderSave(1, second);
+            var reloaded = wfc.getOrderCosts(nation, java.util.Set.of(second, first));
+            assertEquals(5000 + price, reloaded.get(first));
+            assertEquals(2 * price, reloaded.get(second));
+            assertEquals(java.util.List.of(5000 + 2 * price, reloaded.get(first), reloaded.get(second)), observer.status);
+            actor.doOrderClear(0);
+            assertEquals(5000 + 2 * price, wfc.getDisplayedOrderCost(second, nation));
+        } finally {
+            wfc.getMapPersonagemOrdens().remove(nation);
+        }
+    }
+
+    @Test
+    void transfersRequireAnActiveRecipientByNationNumber() {
+        Nacao sender = new Nacao();
+        sender.setCodigo("99998");
+        sender.setMoney(2000);
+        Ordem transfer = new Ordem();
+        transfer.setCodigo("946");
+        transfer.setTipoPersonagem("F");
+        Nacao target = new Nacao();
+        target.setId(99996);
+        target.setCodigo("99997");
+        target.setAtiva(true);
+        assertNull(wfc.getNacoes().putIfAbsent("99996", target));
+        var payment = TestWorld.buildOrder(sender, transfer, target.getCodigo(), "1000");
+        try {
+            assertEquals(1100, wfc.getOrderCost(payment, sender));
+            assertEquals(0, wfc.getOrderCost(TestWorld.buildOrder(sender, transfer, "99996", "1000"), sender));
+            target.setAtiva(false);
+            assertEquals(0, wfc.getOrderCost(payment, sender));
+            assertEquals(0, wfc.getOrderCosts(sender, java.util.Set.of(payment)).get(payment));
+        } finally {
+            wfc.getNacoes().remove("99996", target);
+        }
     }
 
     @Test

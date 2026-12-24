@@ -138,25 +138,18 @@ public class ActorInterfacePersonagem extends ActorInterface {
     @Override
     public ActorAction doOrderClear(int indexModelOrdem) {
         getDispatchManager().sendDispatchForChar(getNacao(), getPersonagem().getAcao(indexModelOrdem), null);
-        setOrdem(indexModelOrdem, null);
+        ordemFacade.setOrdem(getPersonagem(), indexModelOrdem, null);
         return ordemFacade.getActorActionBlank();
     }
 
     @Override
     public String[] doOrderSave(int indexModelOrdem, PersonagemOrdem po) {
-        getDispatchManager().sendDispatchForChar(getNacao(), getPersonagem().getAcao(indexModelOrdem), po);
-        //recupera os parametros da ordem
-        //{Ordem, List parametroId, List ParametroDisplay}
+        PersonagemOrdem before = getPersonagem().getAcao(indexModelOrdem);
         po.setNome(getPersonagem().getNome());
-        return setOrdem(indexModelOrdem, po);
-    }
-
-    private String[] setOrdem(int index, PersonagemOrdem pOrdem) {
-        ordemFacade.setOrdem(getPersonagem(), index, pOrdem);
-        return ordemFacade.getOrdemDisplay(
-                getPersonagem(), index,
-                getCenario(),
-                getJogadorAtivo());
+        // Observers need the actual slot order when assigning the one-time army fee.
+        ordemFacade.setOrdem(getPersonagem(), indexModelOrdem, po);
+        getDispatchManager().sendDispatchForChar(getNacao(), before, po);
+        return getOrdemDisplay(indexModelOrdem);
     }
 
     @Override

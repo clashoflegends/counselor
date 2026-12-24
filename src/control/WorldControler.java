@@ -1255,6 +1255,7 @@ public class WorldControler extends ControlBase implements Serializable, ActionL
      */
     private int setOrdens(Comando comando, List<String> errorMsgs) {
         int ret = 0;
+        List<ComandoDetail> orders = control.services.OrderImport.localOrders(comando.getOrdens(), errorMsgs);
         final SortedMap<String, BaseModel> actors = WFC.getActorsAll();
         // Default "append" to match the checkbox (MainSettingsGui) + the team-load gate; only an explicit
         // "clean" wipes existing orders first. Keeps multi-file team loads additive instead of wiping between files.
@@ -1267,7 +1268,7 @@ public class WorldControler extends ControlBase implements Serializable, ActionL
             getDispatchManager().sendDispatchForMsg(DispatchManager.CLEAR_FINANCES_FORECAST, "");
         }
 
-        for (ComandoDetail comandoDetail : comando.getOrdens()) {
+        for (ComandoDetail comandoDetail : orders) {
             BaseModel actor = actors.get(comandoDetail.getActorCodigo());
             try {
                 //drop the actor's current orders from the finances forecast BEFORE wiping them. The forecast keeps a
@@ -1285,7 +1286,7 @@ public class WorldControler extends ControlBase implements Serializable, ActionL
         }
         try {
             //carrega as ordens personagem por personagem
-            for (ComandoDetail comandoDetail : comando.getOrdens()) {
+            for (ComandoDetail comandoDetail : orders) {
                 BaseModel actor = actors.get(comandoDetail.getActorCodigo());
                 Ordem ordem = WFC.getOrdem(comandoDetail.getOrdemCodigo());
                 try {
@@ -1356,14 +1357,14 @@ public class WorldControler extends ControlBase implements Serializable, ActionL
                     String.format("%s: %s [$%s]",
                             after.getNome(),
                             after.getOrdem().getDescricao(),
-                            WFC.getOrderCost(after, nation)));
+                            WFC.getDisplayedOrderCost(after, nation)));
         } else if (before != null) {
             //Clear before
             this.getGui().setStatusMsg(
                     String.format("%s: %s [$%s]",
                             before.getNome(),
                             before.getOrdem().getDescricao(),
-                            WFC.getOrderCost(before, nation)));
+                            WFC.getDisplayedOrderCost(before, nation)));
         }
     }
 
