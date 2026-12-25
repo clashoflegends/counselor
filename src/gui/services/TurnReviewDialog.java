@@ -15,9 +15,11 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Window;
 import java.awt.event.KeyEvent;
+import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
@@ -211,6 +213,7 @@ public final class TurnReviewDialog extends JDialog {
                     wfc.getNationPackagesLimit(), wfc.hasCitySizeCap(), skipped);
             found.addAll(control.services.RecruitmentReview.compute(actorList,
                     wfc.getJogadorAtivo(), wfc.getPartida()));
+            found.addAll(control.services.FinancialReview.compute(wfc, actorList, skipped));
             found.addAll(control.services.SailingCapacityReview.compute(actorList,
                     wfc.getJogadorAtivo(), wfc.getPartida(), wfc.getExercitos(), skipped));
             //A partial review is not a clean one. compute() guards each actor so one bad one cannot
@@ -478,10 +481,32 @@ public final class TurnReviewDialog extends JDialog {
         }
     }
 
+    static String formatUpkeep(TurnReview.Kind kind, String[] args, Locale locale,
+            String format, String keepRateFormat) {
+        NumberFormat gold = NumberFormat.getIntegerInstance(locale);
+        String minimum = gold.format(Long.parseLong(args[0]));
+        String planned = gold.format(Long.parseLong(args[1]));
+        if (kind == TurnReview.Kind.UPKEEP_TAX) {
+            return String.format(format, args[3], minimum, planned);
+        }
+        String keepRate = args[0].equals(args[4]) ? "" : " " + String.format(
+                keepRateFormat, args[3], gold.format(Long.parseLong(args[4])));
+        return String.format(format, minimum, keepRate, planned);
+    }
+
     /** Renders a finding into the bundle's sentence for its kind. */
     private String message(Finding f) {
         final Object[] args = f.getArgs();
         switch (f.getKind()) {
+            case UPKEEP_BANKRUPTCY:
+            case UPKEEP_DEPENDENT:
+            case UPKEEP_TAX:
+                String key = "REVIEW." + f.getKind().name();
+                String summary = formatUpkeep(f.getKind(), f.getArgs(), Locale.getDefault(Locale.Category.FORMAT),
+                        tx(key, key), tx("REVIEW.UPKEEP_KEEP_RATE", "To keep taxes at %s%%, you need %s gold in total sales. "
+                                + "If you sell less, taxes may rise automatically and city loyalty may fall."));
+                return summary
+                        + (Boolean.parseBoolean((String) args[2]) ? " " + tx("REVIEW.UPKEEP_LATE", "Dismissal follows upkeep.") : "");
             case SAIL_CAPACITY:
                 return String.format(tx("REVIEW.SAIL_CAPACITY", "Current cargo %s exceeds own ship capacity %s plus %s from same-nation garrison ships. Sailing may fail or lose troops."), args);
             case SAIL_CAPACITY_PLANNED:

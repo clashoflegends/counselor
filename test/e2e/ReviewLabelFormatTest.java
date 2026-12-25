@@ -86,6 +86,10 @@ class ReviewLabelFormatTest {
      */
     private static int argsFor(Kind kind) {
         switch (kind) {
+            case UPKEEP_BANKRUPTCY:
+            case UPKEEP_DEPENDENT:
+            case UPKEEP_TAX:
+                return 3;
             case SAIL_CAPACITY:
                 return 3;
             case SAIL_CAPACITY_PLANNED:
@@ -139,6 +143,14 @@ class ReviewLabelFormatTest {
                 java.util.Arrays.fill(args, "x");
                 assertDoesNotThrow(() -> String.format(text, args), keyFor(kind) + ": " + text);
             }
+        }
+    }
+
+    @Test
+    void taxTargetShowsRateAndTotalSalesInEveryLanguage() {
+        for (String format : everyTranslationOf("REVIEW.UPKEEP_KEEP_RATE")) {
+            String text = String.format(format, "60", "16507");
+            assertTrue(text.contains("60%") && text.contains("16507"), text);
         }
     }
 
