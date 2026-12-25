@@ -1,5 +1,11 @@
 # What's New in Counselor
 
+## Unreleased
+
+- In new games, Review warns when upkeep could force a tax increase or bankruptcy. It shows how much gold you need from sales and what your orders could earn in a favorable market.
+- In new games, eligible nations facing bankruptcy during turns 1–3 can receive up to 15,000 gold once. The emergency tax target is 90% for Recruits and Veterans and 99% for Seasoned players. Captains and Colonels receive no aid.
+- In all games, nations inheriting assets receive a financial summary and an upfront payment covering two turns of any added net upkeep. Inherited cities with low loyalty can receive a boost if no enemy army is present.
+
 ## 24-DEC-2026 - v2.1.957
 
 ### Anel Um-inspired maps
