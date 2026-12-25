@@ -1,10 +1,19 @@
 # What's New in Counselor
 
-## Unreleased
+## 25-DEC-2026 - v2.1.958
 
-- Review warns when upkeep could force a tax increase or bankruptcy. It shows how much gold you need from sales and what your orders could earn in a favorable market.
+### Check your treasury before submitting orders
+
+- Review shows how much gold you need from sales to avoid bankruptcy and how much you need to keep your planned tax rate. It also estimates what your sales could earn if demand holds. An automatic tax increase can lower city loyalty.
+- In games with startup packages, these warnings start after turn 0.
+
+### Emergency aid and inherited assets
+
 - In all games, eligible nations facing bankruptcy during turns 1–3 can receive up to 15,000 gold once. The emergency tax target is 90% for Recruits and Veterans and 99% for Seasoned players. Captains and Colonels receive no aid.
-- In all games, nations inheriting assets receive a financial summary and an upfront payment covering two turns of any added net upkeep. Inherited cities with low loyalty can receive a boost if no enemy army is present.
+- When you inherit assets, you receive a financial summary and an upfront payment covering two turns of any added net upkeep. Inherited cities with low loyalty can receive a boost if no enemy army is present.
+- The Alchemist can no longer steal during game setup or a turn 0 rerun. Theft remains possible from turn 1 onward.
+
+### Map exports
 
 - Exported map legends grow to fit every terrain, symbol and nation entry. Columns account for translated label widths, and small A1 symbols keep enough space for readable labels.
 
