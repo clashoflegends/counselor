@@ -6,6 +6,8 @@
 - In all games, eligible nations facing bankruptcy during turns 1–3 can receive up to 15,000 gold once. The emergency tax target is 90% for Recruits and Veterans and 99% for Seasoned players. Captains and Colonels receive no aid.
 - In all games, nations inheriting assets receive a financial summary and an upfront payment covering two turns of any added net upkeep. Inherited cities with low loyalty can receive a boost if no enemy army is present.
 
+- Exported map legends grow to fit every terrain, symbol and nation entry. Columns account for translated label widths, and small A1 symbols keep enough space for readable labels.
+
 ## 24-DEC-2026 - v2.1.957
 
 ### Anel Um-inspired maps
