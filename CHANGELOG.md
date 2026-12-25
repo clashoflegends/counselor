@@ -1,5 +1,9 @@
 # What's New in Counselor
 
+## 25-DEC-2026 - v2.1.959
+
+- Financial Review now uses the same thousands separators in the installers and portable editions for all five languages. The gold amounts are unchanged.
+
 ## 25-DEC-2026 - v2.1.958
 
 ### Check your treasury before submitting orders

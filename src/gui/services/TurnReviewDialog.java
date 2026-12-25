@@ -15,7 +15,8 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Window;
 import java.awt.event.KeyEvent;
-import java.text.NumberFormat;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -483,7 +484,14 @@ public final class TurnReviewDialog extends JDialog {
 
     static String formatUpkeep(TurnReview.Kind kind, String[] args, Locale locale,
             String format, String keepRateFormat) {
-        NumberFormat gold = NumberFormat.getIntegerInstance(locale);
+        // The bundled runtime omits jdk.localedata. Keep the five client languages
+        // consistent with a full JDK, including when running from the installer.
+        DecimalFormatSymbols symbols = DecimalFormatSymbols.getInstance(locale);
+        switch (locale.getLanguage()) {
+            case "pt", "es", "ca", "it" -> symbols.setGroupingSeparator('.');
+            case "en" -> symbols.setGroupingSeparator(',');
+        }
+        DecimalFormat gold = new DecimalFormat("#,##0", symbols);
         String minimum = gold.format(Long.parseLong(args[0]));
         String planned = gold.format(Long.parseLong(args[1]));
         if (kind == TurnReview.Kind.UPKEEP_TAX) {

@@ -23,8 +23,12 @@ class MapLegendExportTest {
         SettingsManager settings = SettingsManager.getInstance();
         boolean hadSetting = settings.isKeyExist("MapTiles");
         String original = settings.getConfig("MapTiles", "2b");
+        ImageManager images = ImageManager.getInstance();
         try {
             settings.setConfig("MapTiles", tileset);
+            // Changing the preference alone leaves the previous tileset in the shared cache.
+            images.doLoadTerrainImages();
+            images.waitForAll();
             Cenario scenario = new Cenario(); scenario.setCodigo("GOT12");
             MapaManager map = new MapaManager(scenario, new JPanel());
             A1TerrainStyle style = new A1TerrainStyle(); map.setTerrainStyle(style);
@@ -35,7 +39,7 @@ class MapLegendExportTest {
             int labelHeight = metrics.getFontMetrics().getHeight(); metrics.dispose();
             int y = 50;
             for (String code : new String[]{"?", "E", "C", "L", "F", "P", "M", "H", "S", "D", "W", "K"}) {
-                var tile = style.getTerrainImage(code, ImageManager.getInstance().getTerrainImages(code));
+                var tile = style.getTerrainImage(code, images.getTerrainImages(code));
                 int width = tile.getWidth(null), height = tile.getHeight(null);
                 int rowHeight = Math.max(height, labelHeight);
                 assertTrue(y + rowHeight < legend.getHeight() - 12, "Clipped " + tileset + " terrain " + code);
@@ -50,6 +54,8 @@ class MapLegendExportTest {
             }
         } finally {
             if (hadSetting) settings.setConfig("MapTiles", original); else settings.removeConfig("MapTiles");
+            images.doLoadTerrainImages();
+            images.waitForAll();
         }
     }
 }
