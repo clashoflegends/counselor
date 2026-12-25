@@ -123,6 +123,7 @@ public class MapaControler extends ControlBase implements Serializable, ItemList
         exercitoFacade = new ExercitoFacade();
         final Cenario cenario = WorldFacadeCounselor.getInstance().getCenario();
         mapaManager = new MapaManager(cenario, form);
+        mapaManager.setTerrainStyle(new gui.services.A1TerrainStyle());
         mapaManager.setLocais(listFactory.listLocais());
         registerDispatchManagerForMsg(DispatchManager.LOCAL_MAP_REDRAW_TAG);
         registerDispatchManagerForMsg(DispatchManager.LOCAL_MAP_REDRAW_RELOAD_TILES);
@@ -381,12 +382,16 @@ public class MapaControler extends ControlBase implements Serializable, ItemList
         getTabGui().setCityDevelopment(coverage);
     }
 
+    /** Retains the original entry point for existing map-tooltip callers. */
     public String cityDevelopmentTooltip(Point displayPoint) {
+        return mapTooltip(displayPoint);
+    }
+
+    public String mapTooltip(Point displayPoint) {
         var coverage = control.services.CityDevelopment.getCurrent();
-        if (coverage == null) return null;
         Local hex = mapaManager.doPositionToCoord(scaleClick(displayPoint));
-        String text = control.services.CityDevelopmentText.describe(coverage, hex);
-        return text.isEmpty() ? null : control.services.CityDevelopmentText.html(text);
+        String text = coverage == null ? "" : control.services.CityDevelopmentText.describe(coverage, hex);
+        return control.services.ArmyOverflowText.tooltip(hex, text);
     }
 
     public MainMapaGui getTabGui() {

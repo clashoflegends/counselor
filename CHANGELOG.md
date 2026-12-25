@@ -1,6 +1,12 @@
 # What's New in Counselor
 
-## Unreleased
+## 24-DEC-2026 - v2.1.956
+
+### Anel Um-inspired maps
+
+- Fixed a map crash when more than eight nations have armies in one hex. Seven markers and a +N badge represent crowded hexes; hovering lists every known army alongside any city-development details. Applies to all tilesets.
+- Added optional A1 map artwork inspired by Anel Um. Select A1 in the map tiles setting for flat terrain, drawn roads and waterways, bridges and crossings, and coast-colored landing markers.
+- A1 draws settlement sizes and hidden variants, fortification levels and fortified ruins, cyan capital rings, H/P dock and port labels, black coordinates on white backing, and nation-colored circles for armies and triangles for navies. Grouped nation markers use a triangle when a navy is present. Existing army grouping and map tools remain in use; other tilesets retain their current artwork.
 
 ### Finances and order costs
 
@@ -8,6 +14,10 @@
 - Recruitment estimates include troop discounts and charge for a new army only once per commander. Editing or reloading orders keeps the cost on the first recruitment.
 - Improved estimates for bridges, docks, city upgrades and money transfers. Fortify City now shows the reduced cost when forced labour applies.
 - Reloading orders refreshes the gold total even when it drops to zero. When you load orders manually, Counselor reports incomplete recruitment orders and continues loading the remaining orders.
+
+### Website (clashlegends.com)
+
+- A holiday illustration welcomes each player once, through January 3. Click, tap or press Enter to continue.
 
 ## 22-DEC-2026 - v2.1.955
 

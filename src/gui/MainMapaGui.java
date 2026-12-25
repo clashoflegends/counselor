@@ -90,7 +90,7 @@ public final class MainMapaGui extends javax.swing.JPanel implements Serializabl
         this.mapaLabel.addMouseListener(mapaControl);
         this.mapaLabel.addMouseMotionListener(new java.awt.event.MouseMotionAdapter() {
             @Override public void mouseMoved(java.awt.event.MouseEvent event) {
-                mapaLabel.setToolTipText(mapaControl.cityDevelopmentTooltip(event.getPoint()));
+                mapaLabel.setToolTipText(mapaControl.mapTooltip(event.getPoint()));
             }
         });
         mapaControl.refreshCityDevelopment();

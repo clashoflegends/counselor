@@ -23,7 +23,7 @@ import persistenceCommons.SettingsManager;
 public class MainSettingsGui extends JPanel {
 
     /**
-     * Creates new form MainSettingsGui
+     * Creates neFw form MainSettingsGui
      */
     private static final BundleManager LABELS = SettingsManager.getInstance().getBundleManager();
 
@@ -754,7 +754,7 @@ public class MainSettingsGui extends JPanel {
         armyPathComboBox.setSelectedIndex(getArmyPathIndexSelected());
         armyPathComboBox.setActionCommand("armyPath");
 
-        mapTilesComboBox.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "2a", "2b", "2d", "3d", "flat" }));
+        mapTilesComboBox.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "2a", "2b", "2d", "3d", "flat", "A1" }));
         mapTilesComboBox.setSelectedItem(settingsManager.getConfig("MapTiles"));
         mapTilesComboBox.setActionCommand("mapTiles");
 
@@ -850,7 +850,7 @@ public class MainSettingsGui extends JPanel {
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(playerPanel, javax.swing.GroupLayout.DEFAULT_SIZE, 533, Short.MAX_VALUE)
-                    .addComponent(mapPanel, javax.swing.GroupLayout.DEFAULT_SIZE, 533, Short.MAX_VALUE)))
+                    .addComponent(mapPanel, javax.swing.GroupLayout.PREFERRED_SIZE, 533, Short.MAX_VALUE)))
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -861,7 +861,7 @@ public class MainSettingsGui extends JPanel {
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(displayPanel, javax.swing.GroupLayout.DEFAULT_SIZE, 337, Short.MAX_VALUE)
-                    .addComponent(mapPanel, javax.swing.GroupLayout.DEFAULT_SIZE, 337, Short.MAX_VALUE)))
+                    .addComponent(mapPanel, javax.swing.GroupLayout.PREFERRED_SIZE, 337, Short.MAX_VALUE)))
         );
     }// </editor-fold>//GEN-END:initComponents
 
