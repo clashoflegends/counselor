@@ -1,5 +1,10 @@
 # What's New in Counselor
 
+## 25-DEC-2026 - v2.1.960
+
+- On turn 0, Finances, Nations and Review now account for selected startup packages. Changing a package updates the forecast and order prices. Finances lists grants, loan payments and the upkeep of new troops separately.
+- Review can flag a cash shortage before the first turn. The estimate leaves out random rewards and any packages the game may choose for unspent points.
+
 ## 25-DEC-2026 - v2.1.959
 
 - Financial Review now uses the same thousands separators in the installers and portable editions for all five languages. The gold amounts are unchanged.
