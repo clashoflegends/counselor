@@ -52,8 +52,7 @@ public final class FinancialReview {
 
     static boolean canEstimate(Partida game) {
         // The alternate upkeep stage disbands troops before charging for the remaining army.
-        return (game.getTurno() != 0 || !game.isNationPackages())
-                && !hasStage(game.getCenario(), "MilestoneUpkeep");
+        return !hasStage(game.getCenario(), "MilestoneUpkeep");
     }
 
     public static List<TurnReview.Finding> compute(WorldFacadeCounselor world, List<BaseModel> actors, AtomicInteger skipped) {
@@ -62,14 +61,14 @@ public final class FinancialReview {
         if (!canEstimate(game)) return result;
         OrdemFacade orders = new OrdemFacade();
         NacaoFacade nations = new NacaoFacade();
-        for (Nacao nation : world.getNacoesJogadorAtivo()) {
+        for (Nacao original : world.getNacoesJogadorAtivo()) {
             try {
-                if (!orders.isAtivo(world.getJogadorAtivo(), nation)) continue;
+                if (!orders.isAtivo(world.getJogadorAtivo(), original)) continue;
                 List<Sale> sales = new ArrayList<>();
                 boolean dismiss = false;
-                int taxRate = nation.getImpostos();
+                int taxRate = original.getImpostos();
                 for (BaseModel actor : actors) {
-                    if (actor.getNacao() != nation || !orders.isAtivo(world.getJogadorAtivo(), actor)) continue;
+                    if (actor.getNacao() != original || !orders.isAtivo(world.getJogadorAtivo(), actor)) continue;
                     for (PersonagemOrdem order : actor.getAcoes().values()) {
                         if (order == null || order.getOrdem() == null) continue;
                         String code = order.getOrdem().getCodigo();
@@ -86,6 +85,8 @@ public final class FinancialReview {
                         }
                     }
                 }
+                var preview = world.projection(original);
+                Nacao nation = preview.nation;
                 Production production = new Production(game);
                 int turn = production.turn;
                 long available = nations.getMoney(nation) + (long) nations.getTollIncome(nation, world.getLocais());
@@ -95,21 +96,18 @@ public final class FinancialReview {
                     income += production.taxes(city, taxRate);
                     available += production.amount(city, game.getCenario().getMoney());
                 }
-                if (turn <= 5) available += (long) turn * nation.getHabilidadeValor(";NTG;");
-                available -= nation.getHabilidadeValor(";PPG1;");
-                if (turn == 1) available -= nation.getHabilidadeValor(";PM20;");
-                if (turn <= 30) for (int i = 2; i <= 6; i++) available -= nation.getHabilidadeValor(";PPG" + i + ";");
+                available += preview.recurring(turn).stream().mapToLong(StartupFinancialProjection.Entry::amount).sum();
                 long upkeep = nations.getCustoCidades(nation, game.getCenario())
-                        + (long) nations.getCustoPersonagens(nation, game.getCenario())
-                        + nations.getCustoExercitoNacao(nation, world.getExercitos())
-                        - FinancasConverter.armyCredits(nation, world.getExercitos(), turn);
+                        + (long) preview.characterUpkeep(game)
+                        + nations.getCustoExercitoNacao(nation, preview.armies)
+                        - FinancasConverter.armyCredits(nation, preview.armies, turn);
                 long gap = upkeep - available - income;
                 if (gap <= 0 || taxRate <= 0) continue;
                 long extra = (long) income * (100 - taxRate) / taxRate;
-                long best = estimate(sales, nation, game, world.getNacoes().size(), production);
-                TurnReview.Kind kind = classify(gap, extra, best, game.hasHabilidade(";GMT;"));
+                long best = estimate(sales, preview, game, world.getNacoes().size(), production);
+                TurnReview.Kind kind = classify(gap, extra, best, new PartidaFacade().hasHabilidade(game, ";GMT;"));
                 if (kind == null) continue;
-                result.add(upkeepFinding(nation, kind, gap, extra, best, dismiss, taxRate));
+                result.add(upkeepFinding(original, kind, gap, extra, best, dismiss, taxRate));
             } catch (RuntimeException ex) {
                 skipped.incrementAndGet();
             }
@@ -134,14 +132,15 @@ public final class FinancialReview {
         return sales < gap ? TurnReview.Kind.UPKEEP_TAX : null;
     }
 
-    private static long estimate(List<Sale> orders, Nacao nation, Partida game, int nations, Production production) {
+    private static long estimate(List<Sale> orders, StartupFinancialProjection preview, Partida game, int nations, Production production) {
+        Nacao nation = preview.nation;
         // 320 executes before 325. The scarce-market outcome can be zero regardless of demand.
         orders.sort(Comparator.comparing(Sale::national));
         Map<Produto, Map<Cidade, Integer>> stock = new IdentityHashMap<>();
         long raw = 0, gold = 0;
         for (Sale sale : orders) {
             if (raw > 52500) break;
-            var city = sale.seller.getLocal().getCidade();
+            var city = preview.city(sale.seller.getLocal().getCidade());
             if (city == null || city.getNacao() != nation || city.isSitiado() || sale.national && !city.isCapital()) continue;
             var params = sale.order.getParametrosId();
             if (params == null || params.isEmpty()) continue;
@@ -156,7 +155,7 @@ public final class FinancialReview {
             var pool = stock.computeIfAbsent(product, p -> {
                 Map<Cidade, Integer> stocks = new IdentityHashMap<>();
                 for (Cidade c : nation.getCidades()) {
-                    if (c.getNacao() == nation) stocks.put(c, c.getEstoque(p) + production.amount(c, p));
+                    if (c.getNacao() == nation) stocks.put(c, preview.stock(c, p) + production.amount(c, p));
                 }
                 return stocks;
             });

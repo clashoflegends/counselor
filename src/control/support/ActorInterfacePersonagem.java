@@ -137,8 +137,9 @@ public class ActorInterfacePersonagem extends ActorInterface {
 
     @Override
     public ActorAction doOrderClear(int indexModelOrdem) {
-        getDispatchManager().sendDispatchForChar(getNacao(), getPersonagem().getAcao(indexModelOrdem), null);
+        PersonagemOrdem before = getPersonagem().getAcao(indexModelOrdem);
         ordemFacade.setOrdem(getPersonagem(), indexModelOrdem, null);
+        getDispatchManager().sendDispatchForChar(getNacao(), before, null);
         return ordemFacade.getActorActionBlank();
     }
 

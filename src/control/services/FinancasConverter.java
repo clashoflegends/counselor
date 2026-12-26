@@ -12,7 +12,8 @@ import control.facade.WorldFacadeCounselor;
 import java.io.Serializable;
 import java.util.Collection;
 import java.util.Iterator;
-import java.util.Set;
+import java.util.List;
+import java.util.Map;
 import model.Cenario;
 import model.Exercito;
 import model.ExtratoDetail;
@@ -22,7 +23,6 @@ import model.PersonagemOrdem;
 import model.Produto;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
-import persistence.local.ListFactory;
 import persistenceCommons.BundleManager;
 import persistenceCommons.SettingsManager;
 
@@ -108,102 +108,126 @@ public class FinancasConverter implements Serializable {
      * and revenue dwarf the order costs.
      */
     public static int getForecastBalance(Nacao nacao) {
-        final Cenario cenario = WFC.getCenario();
-        final ListFactory lf = new ListFactory();
-        final Collection<Exercito> exercitosAll = lf.listExercitos().values();
-        final int exercitos = nacaoFacade.getCustoExercitoNacao(nacao, exercitosAll) * -1;
-        final int exeBonus = armyCredits(nacao, exercitosAll, WFC.getTurno() + 1);
-        final int cidadesUpkeep = nacaoFacade.getCustoCidades(nacao, cenario) * -1;
-        final int personagens = nacaoFacade.getCustoPersonagens(nacao, cenario) * -1;
-        final int arrecadacao = nacaoFacade.getArrecadacao(nacao)+nacaoFacade.getTollIncome(nacao,WFC.getLocais());
-        final int ouroProd = nacaoFacade.getProducao(nacao, cenario.getMoney(), WFC.getPartida());
-        final int custos = exercitos + cidadesUpkeep + personagens + exeBonus;
-        final int moneyFinal = (arrecadacao + ouroProd) + custos + nacaoFacade.getMoney(nacao);
-        final int valorAcoes = WFC.getNacaoOrderCost(nacao) * -1;
-        final int decay = nacaoFacade.getGoldDecay(nacao, moneyFinal + valorAcoes, cenario) * -1;
-        return moneyFinal + valorAcoes + decay;
+        return budget(nacao).balance();
     }
 
-    public GenericoTableModel getProjecaoTableModel(Nacao nacao, Set<PersonagemOrdem> listPo) {
-        String[] colNames = new String[]{labels.getString("NOME"), labels.getString("VALOR")};
-        //SIZE covers the fixed rows, +4 the decay/final block (always shown, one row of slack), +listPo.size()+2 the
-        //pending-orders block. Any new row added below must be counted here or the model overflows.
-        final int tableSize = SIZE + 4 + (listPo.isEmpty() ? 0 : listPo.size() + 2);
-        Object[][] dados = new Object[tableSize][colNames.length];
-        if (nacao == null) {
-            throw new UnsupportedOperationException(labels.getString("NOT.IMPLEMENTED"));
-        } else {
-            final Cenario cenario = WFC.getCenario();
-            ListFactory lf = new ListFactory();
-            int ii = 0;
-            int valorAcoes = 0;
-            Collection<Exercito> armies = lf.listExercitos().values();
-            int exercitos = -nacaoFacade.getCustoExercitoNacao(nacao, armies);
-            int exeBonus = armyCredits(nacao, armies, WFC.getTurno() + 1);
-            int cidadesUpkeep = nacaoFacade.getCustoCidades(nacao, cenario) * -1;
-            int personagens = nacaoFacade.getCustoPersonagens(nacao, cenario) * -1;
-            int arrecadacao = nacaoFacade.getArrecadacao(nacao)+nacaoFacade.getTollIncome(nacao,WFC.getLocais());
-            int ouroProd = nacaoFacade.getProducao(nacao, cenario.getMoney(), WFC.getPartida());
-            final int custos = exercitos + cidadesUpkeep + personagens + exeBonus;
-            if (exeBonus != 0) {
-                dados[ii][0] = labels.getString("FINANCAS.CURRENT.DISCOUNT.ARMIES");
-                dados[ii++][1] = exeBonus;
-            }
-            dados[ii][0] = labels.getString("FINANCAS.CURRENT.UPKEEP.ARMIES");
-            dados[ii++][1] = exercitos;
-            dados[ii][0] = labels.getString("FINANCAS.CURRENT.UPKEEP.CHARS");
-            dados[ii++][1] = personagens;
-            dados[ii][0] = labels.getString("FINANCAS.CURRENT.UPKEEP.CITIES");
-            dados[ii++][1] = cidadesUpkeep;
-            dados[ii][0] = labels.getString("FINANCAS.CURRENT.COSTS");
-            dados[ii++][1] = (custos);
-            dados[ii][0] = " ";
-            dados[ii++][1] = null;
-            dados[ii][0] = labels.getString("FINANCAS.CURRENT.TAXES.PERCENT");
-            dados[ii++][1] = nacaoFacade.getImpostos(nacao);
-            dados[ii][0] = labels.getString("FINANCAS.CURRENT.TAXES.GATHER");
-            dados[ii++][1] = arrecadacao;
-            dados[ii][0] = labels.getString("FINANCAS.CURRENT.GOLD.GATHER");
-            dados[ii++][1] = ouroProd;
-            dados[ii][0] = labels.getString("FINANCAS.CURRENT.REVENUE");
-            dados[ii++][1] = arrecadacao + ouroProd;
-            dados[ii][0] = " ";
-            dados[ii++][1] = null;
-            dados[ii][0] = labels.getString("FINANCAS.CURRENT.TREASURY");
-            dados[ii++][1] = nacaoFacade.getMoney(nacao);
-            dados[ii][0] = labels.getString("FINANCAS.CURRENT.UPKEEP.DEFICT");
-            dados[ii++][1] = (arrecadacao + ouroProd) + (custos);
-            dados[ii][0] = labels.getString("FINANCAS.FORECAST.RESERVE");
-            final int moneyFinal = (arrecadacao + ouroProd) + (custos) + nacaoFacade.getMoney(nacao);
-            dados[ii++][1] = moneyFinal;
-            if (!listPo.isEmpty()) {
-                dados[ii][0] = " ";
-                dados[ii++][1] = null;
+    private record Budget(int army, int credits, int cities, int characters, int taxes, int gold,
+            List<StartupFinancialProjection.Entry> troops, List<StartupFinancialProjection.Entry> adjustments, int reserve,
+            Map<PersonagemOrdem, Integer> costs, int decay, int balance) {}
 
-                for (var entry : WFC.getOrderCosts(nacao, listPo).entrySet()) {
-                    PersonagemOrdem po = entry.getKey();
-                    dados[ii][0] = String.format("%s - %s", po.getNome(), po.getOrdem().getDescricao());
-                    dados[ii++][1] = -entry.getValue();
-                    valorAcoes -= entry.getValue();
-                }
-                dados[ii][0] = labels.getString("FINANCAS.COST.ACTIONS");
-                dados[ii++][1] = valorAcoes;
+    private static Budget budget(Nacao source) {
+        var projection = WFC.projection(source);
+        Nacao nation = projection.nation;
+        Cenario scenario = WFC.getCenario();
+        int turn = WFC.getTurno() + 1;
+        int army = -nacaoFacade.getCustoExercitoNacao(nation, projection.armies);
+        int credits = armyCredits(nation, projection.armies, turn);
+        int cities = -nacaoFacade.getCustoCidades(nation, scenario);
+        int characters = -projection.characterUpkeep(WFC.getPartida());
+        int taxes = nacaoFacade.getTollIncome(nation, WFC.getLocais());
+        int gold = 0;
+        var adjustments = new java.util.ArrayList<>(projection.cash);
+        if (StartupFinancialProjection.enabled(WFC.getPartida())) {
+            var production = new FinancialReview.Production(WFC.getPartida());
+            for (var city : nation.getCidades()) {
+                if (city.getNacao() != nation) continue;
+                taxes += production.taxes(city, nation.getImpostos());
+                gold += production.amount(city, scenario.getMoney());
             }
-            //gold decay and the final total apply whether or not there are pending orders: gating them on pending
-            //orders left the reserve row above as the last line, silently omitting decay.
-            //skip one row
+            adjustments.addAll(projection.recurring(turn));
+        } else {
+            taxes += nacaoFacade.getArrecadacao(nation);
+            gold = nacaoFacade.getProducao(nation, scenario.getMoney(), WFC.getPartida());
+        }
+        int reserve = nacaoFacade.getMoney(source) + taxes + gold + army + credits + cities + characters
+                + adjustments.stream().mapToInt(StartupFinancialProjection.Entry::amount).sum();
+        var costs = WFC.forecastCosts(source, projection);
+        int remaining = reserve - costs.values().stream().mapToInt(Integer::intValue).sum();
+        int decay = -nacaoFacade.getGoldDecay(nation, remaining, scenario);
+        return new Budget(army, credits, cities, characters, taxes, gold, projection.troopUpkeep, adjustments, reserve,
+                costs, decay, remaining + decay);
+    }
+
+    public GenericoTableModel getProjecaoTableModel(Nacao nacao) {
+        if (nacao == null) throw new UnsupportedOperationException(labels.getString("NOT.IMPLEMENTED"));
+        String[] colNames = new String[]{labels.getString("NOME"), labels.getString("VALOR")};
+        Budget budget = budget(nacao);
+        int tableSize = SIZE + 4 + budget.troops.size() + budget.adjustments.size() + (budget.costs.isEmpty() ? 0 : budget.costs.size() + 2);
+        Object[][] dados = new Object[tableSize][colNames.length];
+        int ii = 0;
+        int valorAcoes = 0;
+        int exercitos = budget.army;
+        int exeBonus = budget.credits;
+        int cidadesUpkeep = budget.cities;
+        int personagens = budget.characters;
+        int arrecadacao = budget.taxes;
+        int ouroProd = budget.gold;
+        int custos = exercitos + cidadesUpkeep + personagens + exeBonus;
+        if (exeBonus != 0) {
+            dados[ii][0] = labels.getString("FINANCAS.CURRENT.DISCOUNT.ARMIES");
+            dados[ii++][1] = exeBonus;
+        }
+        dados[ii][0] = labels.getString("FINANCAS.CURRENT.UPKEEP.ARMIES");
+        dados[ii++][1] = exercitos - budget.troops.stream().mapToInt(StartupFinancialProjection.Entry::amount).sum();
+        for (var entry : budget.troops) {
+            dados[ii][0] = entry.name();
+            dados[ii++][1] = entry.amount();
+        }
+        dados[ii][0] = labels.getString("FINANCAS.CURRENT.UPKEEP.CHARS");
+        dados[ii++][1] = personagens;
+        dados[ii][0] = labels.getString("FINANCAS.CURRENT.UPKEEP.CITIES");
+        dados[ii++][1] = cidadesUpkeep;
+        dados[ii][0] = labels.getString("FINANCAS.CURRENT.COSTS");
+        dados[ii++][1] = (custos);
+        dados[ii][0] = " ";
+        dados[ii++][1] = null;
+        dados[ii][0] = labels.getString("FINANCAS.CURRENT.TAXES.PERCENT");
+        dados[ii++][1] = nacaoFacade.getImpostos(nacao);
+        dados[ii][0] = labels.getString("FINANCAS.CURRENT.TAXES.GATHER");
+        dados[ii++][1] = arrecadacao;
+        dados[ii][0] = labels.getString("FINANCAS.CURRENT.GOLD.GATHER");
+        dados[ii++][1] = ouroProd;
+        dados[ii][0] = labels.getString("FINANCAS.CURRENT.REVENUE");
+        dados[ii++][1] = arrecadacao + ouroProd;
+        dados[ii][0] = " ";
+        dados[ii++][1] = null;
+        dados[ii][0] = labels.getString("FINANCAS.CURRENT.TREASURY");
+        dados[ii++][1] = nacaoFacade.getMoney(nacao);
+        for (var entry : budget.adjustments) {
+            dados[ii][0] = entry.name();
+            dados[ii++][1] = entry.amount();
+        }
+        dados[ii][0] = labels.getString("FINANCAS.CURRENT.UPKEEP.DEFICT");
+        dados[ii++][1] = budget.reserve - nacaoFacade.getMoney(nacao);
+        dados[ii][0] = labels.getString("FINANCAS.FORECAST.RESERVE");
+        dados[ii++][1] = budget.reserve;
+        if (!budget.costs.isEmpty()) {
             dados[ii][0] = " ";
             dados[ii++][1] = null;
-            final int decay = nacaoFacade.getGoldDecay(nacao, moneyFinal + valorAcoes, cenario) * -1;
-            if (decay != 0) {
-                dados[ii][0] = labels.getString("FINANCAS.FORECAST.DECAY");
-                dados[ii++][1] = decay;
+
+            for (var entry : budget.costs.entrySet()) {
+                PersonagemOrdem po = entry.getKey();
+                dados[ii][0] = String.format("%s - %s", po.getNome(), po.getOrdem().getDescricao());
+                dados[ii++][1] = -entry.getValue();
+                valorAcoes -= entry.getValue();
             }
-            dados[ii][0] = labels.getString("FINANCAS.FORECAST.FINAL");
-            //same source as the nations-table column, so the two always agree
-            dados[ii++][1] = getForecastBalance(nacao);
+            dados[ii][0] = labels.getString("FINANCAS.COST.ACTIONS");
+            dados[ii++][1] = valorAcoes;
         }
-        GenericoTableModel model = new GenericoTableModel(colNames, dados,
+        //gold decay and the final total apply whether or not there are pending orders: gating them on pending
+        //orders left the reserve row above as the last line, silently omitting decay.
+        //skip one row
+        dados[ii][0] = " ";
+        dados[ii++][1] = null;
+        final int decay = budget.decay;
+        if (decay != 0) {
+            dados[ii][0] = labels.getString("FINANCAS.FORECAST.DECAY");
+            dados[ii++][1] = decay;
+        }
+        dados[ii][0] = labels.getString("FINANCAS.FORECAST.FINAL");
+        //same source as the nations-table column, so the two always agree
+        dados[ii++][1] = budget.balance;
+        GenericoTableModel model = new GenericoTableModel(colNames, java.util.Arrays.copyOf(dados, ii),
                 new Class[]{java.lang.String.class, java.lang.Integer.class});
         return model;
     }

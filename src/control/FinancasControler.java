@@ -71,8 +71,7 @@ public class FinancasControler extends ControlBase implements Serializable, Acti
     }
 
     public GenericoTableModel getProjecaoTableModel(Nacao nation) {
-        final Set<PersonagemOrdem> listPo = WFC.getMapPersonagemOrdens(nation);
-        return finConv.getProjecaoTableModel(nation, listPo);
+        return finConv.getProjecaoTableModel(nation);
     }
 
     private TabFinancesGui getTabGui() {
@@ -132,7 +131,7 @@ public class FinancasControler extends ControlBase implements Serializable, Acti
         // state change - and after the first reopen that was the stale, invisible tab. The visible
         // table then never updated while entering orders, though it looked right after an open because
         // ACTIONS_RELOAD repaints every row unconditionally.
-        if (costBefore > 0 || costAfter > 0) {
+        if (costBefore > 0 || costAfter > 0 || control.services.StartupFinancialProjection.enabled(WFC.getPartida())) {
             //only repaint the forecast when the order belongs to the nation on display; a save for another nation
             //(team or on-behalf orders) used to overwrite the selected nation's forecast with the other nation's.
             if (tabGui.getNacaoSelecionada() == nation) {

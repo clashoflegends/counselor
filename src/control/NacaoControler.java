@@ -40,6 +40,7 @@ public class NacaoControler extends ControlBase implements Serializable, ActionL
 
     public NacaoControler(TabNacoesGui tabGui) {
         this.tabNacaoGui = tabGui;
+        registerDispatchManager();
         registerDispatchManagerForMsg(DispatchManager.ACTIONS_RELOAD);
     }
 
@@ -78,6 +79,13 @@ public class NacaoControler extends ControlBase implements Serializable, ActionL
 
     public int getModelRowIndex() {
         return this.modelRowIndex;
+    }
+
+    @Override
+    public void receiveDispatch(Nacao nation, model.PersonagemOrdem before, model.PersonagemOrdem after) {
+        if (control.services.StartupFinancialProjection.enabled(control.facade.WorldFacadeCounselor.getInstance().getPartida())) {
+            NacaoConverter.refreshOrderCostCells(mainTableModel, listaExibida, nation);
+        }
     }
 
     @Override

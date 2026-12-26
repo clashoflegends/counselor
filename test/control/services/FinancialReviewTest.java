@@ -83,14 +83,14 @@ class FinancialReviewTest {
         assertFalse(FinancialReview.canEstimate(game));
     }
 
-    @Test void reviewsExistingGamesAndDefersOnlyPendingStartupPackages() {
+    @Test void reviewsStartupPackagesAndLaterTurns() {
         Partida game = new Partida();
         game.setTurno(0);
         assertTrue(FinancialReview.canEstimate(game));
         Habilidade packages = new Habilidade();
         packages.setCodigo(";GSP;");
         game.addHabilidade(packages);
-        assertFalse(FinancialReview.canEstimate(game));
+        assertTrue(FinancialReview.canEstimate(game));
         game.setTurno(1);
         assertTrue(FinancialReview.canEstimate(game));
         game.setTurno(20);

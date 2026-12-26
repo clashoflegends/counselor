@@ -10,6 +10,7 @@ import business.facade.AcaoFacade;
 import business.facade.CenarioFacade;
 import business.facade.NacaoFacade;
 import control.MapaControler;
+import control.services.StartupFinancialProjection;
 import java.io.File;
 import java.io.Serializable;
 import java.util.ArrayList;
@@ -353,14 +354,32 @@ public class WorldFacadeCounselor implements Serializable {
     }
 
     public int getNacaoOrderCost(Nacao nacao) {
-        return getOrderCosts(nacao, getMapPersonagemOrdens(nacao)).values().stream()
+        return forecastCosts(nacao, projection(nacao)).values().stream()
                 .mapToInt(Integer::intValue).sum();
+    }
+
+    public StartupFinancialProjection projection(Nacao nation) {
+        return StartupFinancialProjection.of(getPartida(), nation, getExercitos());
+    }
+
+    /** A free order can become chargeable again when a package is removed. Read the actual slots. */
+    public Map<PersonagemOrdem, Integer> forecastCosts(Nacao source, StartupFinancialProjection projection) {
+        if (!StartupFinancialProjection.enabled(getPartida())) {
+            return getOrderCosts(source, getMapPersonagemOrdens(source));
+        }
+        Set<PersonagemOrdem> slots = new LinkedHashSet<>(source.getAcoes().values());
+        source.getPersonagens().stream().filter(p -> p.getNacao() == source)
+                .forEach(p -> slots.addAll(p.getAcoes().values()));
+        source.getCidades().stream().filter(c -> c.getNacao() == source)
+                .forEach(c -> slots.addAll(c.getAcoes().values()));
+        var costs = priceSlots(projection, slots);
+        costs.values().removeIf(cost -> cost <= 0);
+        return costs;
     }
 
     /** Rebuild reservations on every edit or reload. The first recruitment pays for a new army. */
     public Map<PersonagemOrdem, Integer> getOrderCosts(Nacao nation, Set<PersonagemOrdem> orders) {
-        Set<Personagem> newArmies = new HashSet<>();
-        Map<PersonagemOrdem, Integer> costs = new LinkedHashMap<>();
+
         // Saved and reloaded orders keep the slot in the actor's map, not in the order itself.
         Set<PersonagemOrdem> ordered = new LinkedHashSet<>();
         if (orders.size() > 1) {
@@ -372,8 +391,14 @@ public class WorldFacadeCounselor implements Serializable {
         }
         // Imports can reach the finance controller before the actor's slot is updated.
         ordered.addAll(orders);
+        return priceSlots(projection(nation), ordered);
+    }
+
+    private Map<PersonagemOrdem, Integer> priceSlots(StartupFinancialProjection preview, Set<PersonagemOrdem> ordered) {
+        Set<Personagem> newArmies = new HashSet<>();
+        Map<PersonagemOrdem, Integer> costs = new LinkedHashMap<>();
         for (PersonagemOrdem order : ordered) {
-            costs.put(order, quote(order, nation, newArmies));
+            costs.put(order, preview.startupCost(order, quote(order, preview.nation(), newArmies)));
         }
         return costs;
     }
@@ -403,7 +428,9 @@ public class WorldFacadeCounselor implements Serializable {
 
     public int getOrderCost(PersonagemOrdem po, Nacao nacao) {
         // Standalone quotes also keep zero-price troops that require a new army in the saved set.
-        return quote(po, nacao, null);
+        if (po == null) return 0;
+        var preview = projection(nacao);
+        return preview.startupCost(po, quote(po, preview.nation(), null));
     }
 
     private int quote(PersonagemOrdem order, Nacao nation, Set<Personagem> newArmies) {
@@ -422,12 +449,13 @@ public class WorldFacadeCounselor implements Serializable {
         if (isRecruitment(order) && nation != null) {
             for (Personagem pc : nation.getPersonagens()) {
                 if (!java.util.Objects.equals(pc.getNome(), order.getNome())) continue;
+                Nacao projected = projection(nation).nation();
                 Set<Personagem> reserved = new HashSet<>();
                 for (PersonagemOrdem slot : pc.getAcoes().values()) {
                     if (slot == order) break;
-                    if (isRecruitment(slot)) quote(slot, nation, reserved);
+                    if (isRecruitment(slot)) quote(slot, projected, reserved);
                 }
-                return quote(order, nation, reserved);
+                return quote(order, projected, reserved);
             }
         }
         return getOrderCost(order, nation);

@@ -134,8 +134,9 @@ public class ActorInterfaceCidade extends ActorInterface {
 
     @Override
     public ActorAction doOrderClear(int indexModelOrdem) {
-        getDispatchManager().sendDispatchForChar(getNacao(), getCidade().getAcao(indexModelOrdem), null);
+        PersonagemOrdem before = getCidade().getAcao(indexModelOrdem);
         setOrdem(indexModelOrdem, null);
+        getDispatchManager().sendDispatchForChar(getNacao(), before, null);
         return ordemFacade.getActorActionBlank();
     }
 
@@ -144,8 +145,10 @@ public class ActorInterfaceCidade extends ActorInterface {
         //recupera os parametros da ordem
         //{Ordem, List parametroId, List ParametroDisplay}
         po.setNome(getCidade().getNome());
-        getDispatchManager().sendDispatchForChar(getNacao(), getCidade().getAcao(indexModelOrdem), po);
-        return setOrdem(indexModelOrdem, po);
+        PersonagemOrdem before = getCidade().getAcao(indexModelOrdem);
+        String[] display = setOrdem(indexModelOrdem, po);
+        getDispatchManager().sendDispatchForChar(getNacao(), before, po);
+        return display;
     }
 
     private String[] setOrdem(int index, PersonagemOrdem pOrdem) {
