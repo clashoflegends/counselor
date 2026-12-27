@@ -1,5 +1,18 @@
 # What's New in Counselor
 
+## 26-DEC-2026 - v2.1.961
+
+### Scorpions and sieges
+
+- Once your results show the new siege ability, Scorpions deal twice their platoon's attack to fortifications. They no longer give the fixed siege engine bonuses to Siege and Ultimatum. Their damage against dragons is unchanged.
+- BattleSim uses the siege values in the results file you open. Older results keep their original values.
+- The Troops tab's Siege filter and the Armies tab's siege count now include troops whose wall damage depends on their attack. Each unit counts once.
+
+### Wild dragons and dragonfire
+
+- A wild dragon can approach an eligible bearer of its own horn within reach. Keep armies away from the meeting hex. Miss the chance to bond and the dragon can leave, and the horn may vanish.
+- At turn end, opposing ridden dragons offset each other's fire. Wild dragons strike independently. Commanders reduce the damage to their troops, and friendly fortifications absorb 20% of the remaining fire per level.
+
 ## 25-DEC-2026 - v2.1.960
 
 - On turn 0, Finances, Nations and Review now account for selected startup packages. Changing a package updates the forecast and order prices. Finances lists grants, loan payments and the upkeep of new troops separately.
