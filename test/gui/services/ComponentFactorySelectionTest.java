@@ -4,12 +4,33 @@ import baseLib.GenericoComboBoxModel;
 import control.support.ActorInterfacePersonagem;
 import javax.swing.JComboBox;
 import javax.swing.SwingUtilities;
+import model.Ordem;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class ComponentFactorySelectionTest {
+
+    @ParameterizedTest
+    @ValueSource(strings = {"130", "132"})
+    void onlyHideOtherWidensTheFriendlyPicker(String code) throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            var factory = new ComponentFactory();
+            factory.setActor(new ActorInterfacePersonagem() {
+                @Override public GenericoComboBoxModel getPersonagensComboModel(int filter) {
+                    assertEquals("130".equals(code) ? 2 : 8, filter);
+                    return new GenericoComboBoxModel(new String[0][0]);
+                }
+            });
+            Ordem order = new Ordem();
+            order.setCodigo(code);
+            order.setNumero(1160);
+            var combo = (JComboBox<?>) factory.getParametroComponent("Personagem_Local_Friend", "Aemond", "", order);
+            assertTrue(combo.isEditable());
+            assertEquals("Aemond", combo.getSelectedItem().toString());
+        });
+    }
 
     @ParameterizedTest
     @ValueSource(strings = {"", "Missing nation", "Known nation"})

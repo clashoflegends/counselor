@@ -718,9 +718,9 @@ public class ComponentFactory implements Serializable {
                 break;
             }
             case PERSONAGEM_LOCAL_FRIEND: {
-                //Personagem-Local-Friend
-                //é um combo com os personagens conhecidos no local da minha nacao + nacoes amigas (sem inimigos)
-                JComboBox cbTemp = new JComboBox(getActor().getPersonagensComboModel(8));
+                // Hide Other Character also accepts unwilling targets, even in older results.
+                boolean hideOther = ordemSelecionada != null && "130".equals(ordemSelecionada.getCodigo());
+                JComboBox cbTemp = new JComboBox(getActor().getPersonagensComboModel(hideOther ? 2 : 8));
                 cbTemp.setEditable(true);
                 cNovo = cbTemp;
                 break;

@@ -1,5 +1,12 @@
 # What's New in Counselor
 
+## Unreleased
+
+### Hide Other Character
+
+- The target list now includes known neutral and enemy characters in the same hex. They resist with a quarter of their highest skill, including bonuses, rounded down. Your chance of hiding them cannot exceed 60%.
+- Hiding a character from your own nation or a friendly or allied nation works as before. Hidden characters can still act, but orders targeting them fail for the rest of the turn.
+
 ## 26-DEC-2026 - v2.1.961
 
 ### Scorpions and sieges
