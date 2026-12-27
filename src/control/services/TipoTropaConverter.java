@@ -102,7 +102,7 @@ public class TipoTropaConverter implements Serializable {
             ret.addAll(tropas);
         } else if (filtro.equalsIgnoreCase("siege")) {
             for (TipoTropa tpTropa : listFactory.listTropas()) {
-                if (tpTropa.isSiege()) {
+                if (tpTropa.hasSiegeAttack()) {
                     ret.add(tpTropa);
                 }
             }
