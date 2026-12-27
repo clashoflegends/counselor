@@ -51,6 +51,9 @@ class SailingCapacityReviewTest {
         }
 
         void sail(Personagem p) { order(p, 1, "830", 830, "e;nr"); }
+        void retire(Personagem p, Map<String, Integer> amounts) {
+            order(p, 1, "425", 425, XmlManager.getInstance().toXml(new TreeMap<>(amounts)));
+        }
         void recruit(Personagem p, String amount, TipoTropa type) {
             order(p, 0, "411", 411, amount, type.getCodigo(), "no", "no", "0");
         }
@@ -74,6 +77,71 @@ class SailingCapacityReviewTest {
     }
     static Finding only(Fixture f) {
         var rows = f.audit(); assertEquals(1, rows.size()); return rows.get(0);
+    }
+
+    @Test void retirementAtRiverrunDoesNotBorrowGarrisonShipsOrNeedASailOrder() {
+        Fixture f = new Fixture();
+        Personagem p = f.commander("Amos", 4500, 29);
+        f.port(100);
+        f.retire(p, Map.of("tr", 11));
+        assertTrue(f.audit().isEmpty());
+        f.retire(p, Map.of("tr", 12));
+        assertArrayEquals(new String[]{"250", "11"}, only(f).getArgs());
+        f.retire(p, Map.of("tr", 29));
+        Finding row = only(f);
+        assertEquals(Kind.RETIRE_TRANSPORT, row.getKind());
+        assertEquals(Level.WARN, row.getLevel());
+        assertSame(p, row.getActor());
+        assertEquals(1, row.getSlot());
+        assertArrayEquals(new String[]{"4500", "11"}, row.getArgs());
+        assertEquals(29, p.getExercito().getPelotoes().get("tr").getQtd());
+        assertEquals(4500, p.getExercito().getPelotoes().get("inf").getQtd());
+        assertEquals(0, f.skipped.get());
+    }
+
+    @Test void mixedShipClassesUseRealCapacityAndReportOnTheTravellingActor() {
+        Fixture f = new Fixture();
+        Personagem p = f.commander("Captain", 500, 2);
+        Personagem passenger = newCommander(f, "Passenger", "other");
+        passenger.setLider(p);
+        TipoTropa ship = new TipoTropa(); ship.setCodigo("transport2");
+        ability(ship, ";TTN;", 1); ability(ship, ";TTT5;", 100);
+        put(p.getExercito(), ship, 3);
+        f.retire(passenger, Map.of("tr", 1, "transport2", 1));
+        Finding row = only(f);
+        assertSame(passenger, row.getActor());
+        assertEquals(Kind.RETIRE_MIXED, row.getKind());
+        assertArrayEquals(new String[]{"50", "500"}, row.getArgs());
+        f.retire(passenger, Map.of("tr", 1, "transport2", 1, "inf", 50));
+        assertTrue(f.audit().isEmpty());
+    }
+
+    @Test void retirementCountsTroopsRatherThanCargoAndClampsToAvailableShips() {
+        Fixture f = new Fixture();
+        Personagem p = f.commander("Captain", 0, 2);
+        TipoTropa cavalry = new TipoTropa(); cavalry.setCodigo("hc");
+        ability(cavalry, ";TT2;", 2);
+        put(p.getExercito(), cavalry, 201);
+        f.retire(p, Map.of("tr", 1, "hc", 1));
+        assertArrayEquals(new String[]{"75", "0"}, only(f).getArgs());
+        f.retire(p, Map.of("tr", 999, "hc", 1));
+        assertArrayEquals(new String[]{"200", "0"}, only(f).getArgs());
+        f.retire(p, Map.of("tr", 2, "hc", 201));
+        assertTrue(f.audit().isEmpty());
+    }
+
+    @Test void noRetirementWarningForEscortsOrAnAlreadyUnembarkedForce() {
+        Fixture f = new Fixture();
+        Personagem p = f.commander("Captain", 200, 1);
+        TipoTropa escort = new TipoTropa(); escort.setCodigo("escort");
+        ability(escort, ";TTN;", 1);
+        put(p.getExercito(), escort, 2);
+        f.retire(p, Map.of("escort", 2));
+        assertTrue(f.audit().isEmpty());
+        put(p.getExercito(), f.troop, 251);
+        f.retire(p, Map.of("tr", 1));
+        assertTrue(f.audit().isEmpty());
+        assertEquals(0, f.skipped.get());
     }
 
     private static Personagem newCommander(Fixture f, String name, String ident) {

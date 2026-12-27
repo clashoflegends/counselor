@@ -95,6 +95,8 @@ class ReviewLabelFormatTest {
             case SAIL_CAPACITY_PLANNED:
             case SAIL_CAPACITY_UNCERTAIN:
                 return 4;
+            case RETIRE_TRANSPORT:
+            case RETIRE_MIXED:
             case RECRUIT_ELIGIBILITY:
             case RECRUIT_GOLD:
             case JOIN_NPC:

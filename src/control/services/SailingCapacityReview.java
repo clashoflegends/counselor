@@ -5,6 +5,7 @@ import business.facade.CenarioFacade;
 import business.facade.ExercitoFacade;
 import business.facade.LocalFacade;
 import business.facade.OrdemFacade;
+import business.facade.PersonagemFacade;
 import business.services.RecruitmentRules;
 import control.services.TurnReview.Finding;
 import control.services.TurnReview.Kind;
@@ -39,6 +40,7 @@ import persistenceCommons.XmlManager;
 public final class SailingCapacityReview {
     private static final OrdemFacade ORDERS = new OrdemFacade();
     private static final ExercitoFacade ARMIES = new ExercitoFacade();
+    private static final PersonagemFacade CHARACTERS = new PersonagemFacade();
     private static final CenarioFacade SCENARIO = new CenarioFacade();
     private static final LocalFacade LOCALS = new LocalFacade();
     private static final Log log = LogFactory.getLog(SailingCapacityReview.class);
@@ -79,9 +81,14 @@ public final class SailingCapacityReview {
         for (BaseModel base : owned) {
             if (!(base instanceof Personagem actor)) continue;
             for (Map.Entry<Integer, PersonagemOrdem> entry : actor.getAcoes().entrySet()) {
-                if (!sailing(entry.getValue())) continue;
+                PersonagemOrdem order = entry.getValue();
+                if (order == null || order.getOrdem() == null) continue;
                 try {
-                    audit(out, actor, entry.getKey(), entry.getValue(), owned, visible, game, armies);
+                    if ("425".equals(code(order))) {
+                        reviewRetirement(out, actor, entry.getKey(), order);
+                    } else if (sailing(order)) {
+                        audit(out, actor, entry.getKey(), order, owned, visible, game, armies);
+                    }
                 } catch (RuntimeException ex) {
                     unreadable(skipped, ex);
                 }
@@ -93,6 +100,64 @@ public final class SailingCapacityReview {
     private static void unreadable(AtomicInteger skipped, RuntimeException ex) {
         skipped.incrementAndGet();
         log.warn("Unreadable sailing-capacity review input", ex);
+    }
+
+    // Order 425 uses only the travelling army's actual transport abilities. Sailing's
+    // garrison pickup and scenario-specific movement rules do not apply here.
+    private static void reviewRetirement(List<Finding> out, Personagem actor, int slot, PersonagemOrdem order) {
+        Exercito army = CHARACTERS.getExercitoViajando(actor);
+        if (army == null || !ARMIES.isEsquadraEmbarcada(army)) return;
+        String xml = parameter(order, 0);
+        if (xml.isEmpty()) return;
+        Object parsed = XmlManager.getInstance().fromXml(xml);
+        if (!(parsed instanceof Map<?, ?> requested)) return;
+        SortedMap<String, Pelotao> roster = copy(army);
+        int shipTypes = 0;
+        int retired = 0;
+        int perShip = 0;
+        for (var entry : requested.entrySet()) {
+            if (!(entry.getKey() instanceof String code) || !(entry.getValue() instanceof Integer qty)
+                    || qty < 0) return;
+            Pelotao p = roster.get(code);
+            if (p == null || qty == 0) continue;
+            int removed = Math.min(qty, p.getQtd());
+            p.setQtd(p.getQtd() - removed);
+            int capacity = ARMIES.getTransportesCapacity(p.getTipoTropa());
+            if (capacity > 0 && p.getTipoTropa().isBarcos()) {
+                shipTypes++;
+                retired = removed;
+                perShip = capacity;
+            }
+        }
+        if (shipTypes == 0) return;
+        int capacity = ARMIES.getTransportesCapacity(roster);
+        float burden = ARMIES.getTransportesBurden(roster);
+        if (capacity >= burden) return;
+        int losses = retirementLosses(roster, capacity);
+        if (losses == 0) return;
+        // Multiple transport types can have different capacities. There is no single safe hull count.
+        int limit = shipTypes == 1 ? Math.max(0, retired - (int) Math.ceil((burden - capacity) / perShip))
+                : (int) Math.ceil(burden);
+        out.add(new Finding(Level.WARN, shipTypes == 1 ? Kind.RETIRE_TRANSPORT : Kind.RETIRE_MIXED,
+                actor, slot, Integer.toString(losses), Integer.toString(limit)));
+    }
+
+    // Match forced drowning on a private copy. Losing the last ship also loses weightless troops.
+    private static int retirementLosses(SortedMap<String, Pelotao> roster, int capacity) {
+        boolean allShipsGone = roster.values().stream()
+                .noneMatch(p -> p.getQtd() > 0 && p.getTipoTropa().isBarcos());
+        int losses = 0;
+        for (Pelotao p : roster.values()) {
+            if (p.getQtd() == 0 || p.getTipoTropa().isBarcos()) continue;
+            float over = ARMIES.getTransportesBurden(roster) - capacity;
+            if (!allShipsGone && over <= 0) break;
+            float weight = ARMIES.getTransportesBurden(p);
+            int lost = allShipsGone || weight <= over ? p.getQtd()
+                    : (int) Math.ceil(over / weight * p.getQtd());
+            p.setQtd(p.getQtd() - lost);
+            losses += lost;
+        }
+        return losses;
     }
 
     private static void audit(List<Finding> out, Personagem actor, int slot,

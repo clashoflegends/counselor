@@ -515,6 +515,14 @@ public final class TurnReviewDialog extends JDialog {
                                 + "If you sell less, taxes may rise automatically and city loyalty may fall."));
                 return summary
                         + (Boolean.parseBoolean((String) args[2]) ? " " + tx("REVIEW.UPKEEP_LATE", "Dismissal follows upkeep.") : "");
+            case RETIRE_TRANSPORT:
+            case RETIRE_MIXED:
+                var numbers = java.text.NumberFormat.getIntegerInstance();
+                String retirement = f.getKind() == TurnReview.Kind.RETIRE_TRANSPORT
+                        ? "With the current fleet, about %s troops would drown, even on land. Retire at most %s of these ships."
+                        : "With the current fleet, about %s troops would drown, even on land. Keep at least %s transport capacity.";
+                return String.format(tx("REVIEW." + f.getKind().name(), retirement),
+                        numbers.format(Integer.parseInt((String) args[0])), numbers.format(Integer.parseInt((String) args[1])));
             case SAIL_CAPACITY:
                 return String.format(tx("REVIEW.SAIL_CAPACITY", "Current cargo %s exceeds own ship capacity %s plus %s from same-nation garrison ships. Sailing may fail or lose troops."), args);
             case SAIL_CAPACITY_PLANNED:

@@ -1,5 +1,12 @@
 # What's New in Counselor
 
+## Unreleased
+
+### Retire Troops
+
+- **Review** now estimates how many troops could drown if you retire too many transport ships, even on land. It shows how many ships you can safely retire or, for mixed ship types, how much carrying capacity to keep.
+- Turn results now explain why troops drowned and how many were lost. Commanders receive a single disbandment notice.
+
 ## 26-DEC-2026 - v2.1.962
 
 ### Hide Other Character
