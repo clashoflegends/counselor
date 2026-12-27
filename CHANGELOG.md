@@ -1,24 +1,33 @@
 # What's New in Counselor
 
-## Unreleased
+## 26-DEC-2026 - v2.1.962
 
 ### Hide Other Character
 
-- The target list now includes known neutral and enemy characters in the same hex. They resist with a quarter of their highest skill, including bonuses, rounded down. Your chance of hiding them cannot exceed 60%.
-- Hiding a character from your own nation or a friendly or allied nation works as before. Hidden characters can still act, but orders targeting them fail for the rest of the turn.
+- You can now select known neutral and enemy characters in the same hex from the **Hide Other Character** target list, even in older results.
+- Neutral and enemy characters resist. Take their highest skill including bonuses, divide by four and round down. Subtract that amount from your Diplomat skill. Success is capped at **60%**. Both characters hear about the attempt, even if it fails.
+- Hiding your own, friendly or allied characters works as before. Hidden characters can still act, but orders targeting them fail for the rest of the turn.
 
 ## 26-DEC-2026 - v2.1.961
 
+### Drawing a wild dragon to its horn
+
+- A wild dragon can now fly to the bearer of its named horn in one legal move. The bearer must be free, have Valyrian blood and have no dragon of their own. Keep both hexes clear of armies.
+- When the dragon arrives, sound the horn next turn with **order 195** to try to bond. If you still have the chance and let it pass, the dragon will leave if it can, and there's a **5% chance** you'll lose the horn.
+- Horn descriptions and turn reports explain how to attract a dragon, when troops kept it away and what happened if you missed your chance.
+
+### Defending against dragonfire
+
+- At turn end, opposing ridden dragons in the same hex offset each other's strength. An equally strong defense can stop the attack entirely. Wild dragons strike independently.
+- Your commander's skill reduces the strength left after interception. Fortifications in your own or an allied city then absorb **20% of the remaining damage per level**. A level 3 fortification absorbs 60%.
+- Reports now explain what protected your troops. Cities report losses among their defenders and can tell you when they resisted a Dragonfire Ultimatum.
+
 ### Scorpions and sieges
 
-- Once your results show the new siege ability, Scorpions deal twice their platoon's attack to fortifications. They no longer give the fixed siege engine bonuses to Siege and Ultimatum. Their damage against dragons is unchanged.
+- Bring Trebuchets for a siege. Scorpions now deal twice their platoon's attack to walls instead of a fixed amount. They no longer grant the fixed siege engine bonuses to Siege and Ultimatum.
+- Scorpions still split their volley evenly among enemy dragons in battle. A 100-point volley against two dragons assigns 50 points to each. Battle reports now show how many dragons were hit or slain and whether the walls held.
 - BattleSim uses the siege values in the results file you open. Older results keep their original values.
 - The Troops tab's Siege filter and the Armies tab's siege count now include troops whose wall damage depends on their attack. Each unit counts once.
-
-### Wild dragons and dragonfire
-
-- A wild dragon can approach an eligible bearer of its own horn within reach. Keep armies away from the meeting hex. Miss the chance to bond and the dragon can leave, and the horn may vanish.
-- At turn end, opposing ridden dragons offset each other's fire. Wild dragons strike independently. Commanders reduce the damage to their troops, and friendly fortifications absorb 20% of the remaining fire per level.
 
 ## 25-DEC-2026 - v2.1.960
 
