@@ -1,6 +1,15 @@
 # What's New in Counselor
 
-## Unreleased
+## 28-DEC-2026 - v2.1.963
+
+### Dance of Dragons
+
+- In eligible two-player games, the first time one or both players miss the deadline, the game gets one extra day. After that, the usual missing-order rules apply.
+- The **Game** tab shows whether the extension was used as of the latest results.
+
+### Website (clashlegends.com)
+
+- Check **My Games** for the live deadline and remaining protection. For another day, both players can vote to pause. Accelerated games can run as soon as both orders arrive unless the server confirms a voted pause first.
 
 ### Retire Troops
 
