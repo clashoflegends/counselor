@@ -1,6 +1,6 @@
 # What's New in Counselor
 
-## Unreleased
+## 30-DEC-2026 - v2.1.964
 
 ### Easier order entry
 
@@ -8,7 +8,11 @@
 - Assassinate is hidden below the game's minimum natural rogue skill. All still shows it, and saved orders remain editable.
 - Map Area uses the planned location when movement resolves first, including known leader movement. Other coordinate orders keep their usual starting point.
 - Recruitment defaults to the existing Rusted/None equipment options. Saved equipment choices are preserved.
-- Updated dragon-order data adds an enemy-city requirement for Dragonfire Ultimatum and a living attached dragon prerequisite for Fly on Dragonback. All can override the flight filter.
+- In results with updated dragon orders, Dragonfire Ultimatum requires an enemy city. Fly on Dragonback appears when a living dragon follows the character. Select All to see it anyway.
+
+### Pact of Ice and Fire
+
+- The character who invokes the Pact and the commander who receives the troops now both see how many troops arrived.
 
 ## 28-DEC-2026 - v2.1.963
 
