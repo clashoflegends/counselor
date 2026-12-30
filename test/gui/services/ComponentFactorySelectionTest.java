@@ -4,6 +4,7 @@ import baseLib.GenericoComboBoxModel;
 import control.support.ActorInterfacePersonagem;
 import javax.swing.JComboBox;
 import javax.swing.SwingUtilities;
+import javax.swing.JFormattedTextField;
 import model.Ordem;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -76,5 +77,47 @@ class ComponentFactorySelectionTest {
         factory.setActor(actor);
         factory.setAllSelected(true);
         return (JComboBox<?>) factory.getParametroComponent(control, saved, "", null);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Produto_Metal", "Produto_Armadura"})
+    void recruitmentSelectsExistingNoneByIdAndPreservesSavedEquipment(String control) throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            for (String code : new String[]{"411", "413"}) {
+                var factory = new ComponentFactory();
+                factory.setActor(new ActorInterfacePersonagem() {
+                    @Override public GenericoComboBoxModel getProdutoComboModel(int filter) {
+                        return new GenericoComboBoxModel(new String[][]{{"Bronze", "br"}, {"Rusted/None", "no"}});
+                    }
+                });
+                Ordem order = new Ordem(); order.setCodigo(code);
+                var fresh = (JComboBox<?>) factory.getParametroComponent(control, "", "", order);
+                assertEquals("Rusted/None", fresh.getSelectedItem().toString());
+                assertEquals("Bronze", fresh.getItemAt(0).toString(), "Keep the existing alphabetical model");
+                var saved = (JComboBox<?>) factory.getParametroComponent(control, "Old translated name", "br", order);
+                assertEquals("Bronze", saved.getSelectedItem().toString());
+                order.setCodigo("470");
+                var other = (JComboBox<?>) factory.getParametroComponent(control, "", "", order);
+                assertEquals("Bronze", other.getSelectedItem().toString());
+            }
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"320", "325"})
+    void salesUseMaximumDefaultsWithoutAccessingAnActorOrStores(String code) throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            var factory = new ComponentFactory();
+            Ordem order = new Ordem(); order.setCodigo(code);
+            String control = "320".equals(code) ? "Quantidade" : "Percentage";
+            var fresh = (JFormattedTextField) factory.getParametroComponent(control, "", "", order);
+            assertEquals("320".equals(code) ? "999999" : "100", fresh.getText());
+            var saved = (JFormattedTextField) factory.getParametroComponent(control, "27", "27", order);
+            assertEquals("27", saved.getText());
+            var zero = (JFormattedTextField) factory.getParametroComponent(control, "0", "0", order);
+            assertEquals("0", zero.getText());
+            var old = (JFormattedTextField) factory.getParametroComponent(control, "", "42", order);
+            assertEquals("42", old.getText());
+        });
     }
 }

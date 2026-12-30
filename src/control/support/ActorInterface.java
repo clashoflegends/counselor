@@ -171,6 +171,11 @@ public abstract class ActorInterface extends ControlBase implements Serializable
 
     public abstract Local getLocal();
 
+    /** Origin used by a coordinate parameter; most orders use the reported location. */
+    public Local getParameterOrigin(Ordem selected) {
+        return getLocal();
+    }
+
     public abstract String getNome();
 
     public abstract String getLocalCoordenadas();

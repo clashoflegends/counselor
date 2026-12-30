@@ -15,6 +15,7 @@ import control.services.ArtefatoConverter;
 import control.services.CenarioConverter;
 import control.services.FeiticoConverter;
 import control.services.PersonagemConverter;
+import control.services.OrderEntryRules;
 import javax.swing.ComboBoxModel;
 import model.ActorAction;
 import model.Cidade;
@@ -48,6 +49,13 @@ public class ActorInterfacePersonagem extends ActorInterface {
     @Override
     public Local getLocal() {
         return personagemFacade.getLocal(this.getPersonagem());
+    }
+
+    @Override
+    public Local getParameterOrigin(Ordem selected) {
+        if (selected == null || !"970".equals(selected.getCodigo())) return getLocal();
+        return OrderEntryRules.mapAreaOrigin(getPersonagem(), selected,
+                WorldFacadeCounselor.getInstance().getLocais());
     }
 
     @Override
@@ -130,6 +138,8 @@ public class ActorInterfacePersonagem extends ActorInterface {
             return (null);
         } else {
             Ordem[] items = ordemFacade.getOrdensDisponiveis(WorldFacadeCounselor.getInstance().getOrdens(), getPersonagem(), ordemAtiva, allOrders, WorldFacadeCounselor.getInstance().isNationPackages(), WorldFacadeCounselor.getInstance().getCenario());
+            items = OrderEntryRules.available(items, getPersonagem(),
+                    WorldFacadeCounselor.getInstance().getPartida(), allOrders, getPersonagem().getAcao(ordemAtiva));
             GenericoComboBoxModel model = new GenericoComboBoxModel(items);
             return model;
         }

@@ -1,5 +1,15 @@
 # What's New in Counselor
 
+## Unreleased
+
+### Easier order entry
+
+- New city sales default to the maximum quantity; national sales default to 100%. Entered amounts are preserved.
+- Assassinate is hidden below the game's minimum natural rogue skill. All still shows it, and saved orders remain editable.
+- Map Area uses the planned location when movement resolves first, including known leader movement. Other coordinate orders keep their usual starting point.
+- Recruitment defaults to the existing Rusted/None equipment options. Saved equipment choices are preserved.
+- Updated dragon-order data adds an enemy-city requirement for Dragonfire Ultimatum and a living attached dragon prerequisite for Fly on Dragonback. All can override the flight filter.
+
 ## 28-DEC-2026 - v2.1.963
 
 ### Dance of Dragons

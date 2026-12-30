@@ -9,6 +9,7 @@ import baseLib.IBaseModel;
 import business.facade.ExercitoFacade;
 import control.MapaControler;
 import control.OrdemControler;
+import control.services.OrderEntryRules;
 import control.support.ActorInterface;
 import gui.accessories.DialogHexView;
 import gui.charts.ChartBar;
@@ -302,7 +303,7 @@ public class ComponentFactory implements Serializable {
                 //Coordenada
                 //Novo combobox com locais dentro do range
                 final int range = 9999;
-                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getLocal(),
+                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getParameterOrigin(ordemSelecionada),
                         range, isAllSelected(), false, 0, this.getMapaControler());
                 cNovo = jpTemp;
                 break;
@@ -311,7 +312,7 @@ public class ComponentFactory implements Serializable {
                 //Coordenada, cities only
                 //Novo combobox com locais dentro do range
                 final int range = 9999;
-                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getLocal(),
+                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getParameterOrigin(ordemSelecionada),
                         range, isAllSelected(), false, 1, this.getMapaControler());
                 cNovo = jpTemp;
                 break;
@@ -320,7 +321,7 @@ public class ComponentFactory implements Serializable {
                 //Coordenada, hide cities
                 //Novo combobox com locais dentro do range
                 final int range = 9999;
-                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getLocal(),
+                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getParameterOrigin(ordemSelecionada),
                         range, isAllSelected(), true, 2, this.getMapaControler());
                 cNovo = jpTemp;
                 break;
@@ -329,7 +330,7 @@ public class ComponentFactory implements Serializable {
                 //Coordenada
                 //Novo combobox com locais dentro do range
                 final int range = 9999;
-                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getLocal(),
+                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getParameterOrigin(ordemSelecionada),
                         range, isAllSelected(), true, 0, this.getMapaControler());
                 cNovo = jpTemp;
                 break;
@@ -338,7 +339,7 @@ public class ComponentFactory implements Serializable {
                 //Coordenada-3
                 //combobox com locais dentro do range
                 final int range = 3;
-                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getLocal(),
+                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getParameterOrigin(ordemSelecionada),
                         range, isAllSelected(), false, 0, this.getMapaControler());
                 cNovo = jpTemp;
                 break;
@@ -347,7 +348,7 @@ public class ComponentFactory implements Serializable {
                 //Coordenada-3, cities only
                 //combobox com locais dentro do range, exclude cities
                 final int range = 3;
-                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getLocal(),
+                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getParameterOrigin(ordemSelecionada),
                         range, isAllSelected(), false, 1, this.getMapaControler());
                 cNovo = jpTemp;
                 break;
@@ -356,7 +357,7 @@ public class ComponentFactory implements Serializable {
                 //Coordenada-3, hide cities
                 //combobox com locais dentro do range, exclude cities
                 final int range = 3;
-                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getLocal(),
+                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getParameterOrigin(ordemSelecionada),
                         range, isAllSelected(), false, 2, this.getMapaControler());
                 cNovo = jpTemp;
                 break;
@@ -365,7 +366,7 @@ public class ComponentFactory implements Serializable {
                 //Coordenada-3, hide cities
                 //combobox com locais dentro do range, exclude cities
                 final int range = 3;
-                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getLocal(),
+                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getParameterOrigin(ordemSelecionada),
                         range, isAllSelected(), false, 0, this.getMapaControler());
                 cNovo = jpTemp;
                 break;
@@ -374,7 +375,7 @@ public class ComponentFactory implements Serializable {
                 //Coordenada-5
                 //Novo combobox com locais dentro do range
                 final int range = 5;
-                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getLocal(),
+                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getParameterOrigin(ordemSelecionada),
                         range, isAllSelected(), false, 0, this.getMapaControler());
                 cNovo = jpTemp;
                 break;
@@ -383,7 +384,7 @@ public class ComponentFactory implements Serializable {
                 //Coordenada-5
                 //Novo combobox com locais dentro do range
                 final int range = 5;
-                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getLocal(),
+                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getParameterOrigin(ordemSelecionada),
                         range, isAllSelected(), false, 1, this.getMapaControler());
                 cNovo = jpTemp;
                 break;
@@ -392,7 +393,7 @@ public class ComponentFactory implements Serializable {
                 //Coordenada-5
                 //Novo combobox com locais dentro do range
                 final int range = 5;
-                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getLocal(),
+                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getParameterOrigin(ordemSelecionada),
                         range, isAllSelected(), false, 2, this.getMapaControler());
                 cNovo = jpTemp;
                 break;
@@ -401,7 +402,7 @@ public class ComponentFactory implements Serializable {
                 //Coordenada-5
                 //Novo combobox com locais dentro do range
                 final int range = 5;
-                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getLocal(),
+                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getParameterOrigin(ordemSelecionada),
                         range, isAllSelected(), false, 0, this.getMapaControler());
                 cNovo = jpTemp;
                 break;
@@ -410,7 +411,7 @@ public class ComponentFactory implements Serializable {
                 //Coordenada-8
                 //Novo combobox com locais dentro do range
                 final int range = 8;
-                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getLocal(),
+                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getParameterOrigin(ordemSelecionada),
                         range, isAllSelected(), false, 0, this.getMapaControler());
                 cNovo = jpTemp;
                 break;
@@ -419,7 +420,7 @@ public class ComponentFactory implements Serializable {
                 //Coordenada-8
                 //Novo combobox com locais dentro do range
                 final int range = 8;
-                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getLocal(),
+                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getParameterOrigin(ordemSelecionada),
                         range, isAllSelected(), false, 1, this.getMapaControler());
                 cNovo = jpTemp;
                 break;
@@ -428,7 +429,7 @@ public class ComponentFactory implements Serializable {
                 //Coordenada-8
                 //Novo combobox com locais dentro do range
                 final int range = 8;
-                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getLocal(),
+                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getParameterOrigin(ordemSelecionada),
                         range, isAllSelected(), false, 2, this.getMapaControler());
                 cNovo = jpTemp;
                 break;
@@ -437,7 +438,7 @@ public class ComponentFactory implements Serializable {
                 //Coordenada-8
                 //Novo combobox com locais dentro do range
                 final int range = 8;
-                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getLocal(),
+                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getParameterOrigin(ordemSelecionada),
                         range, isAllSelected(), true, 0, this.getMapaControler());
                 cNovo = jpTemp;
                 break;
@@ -446,7 +447,7 @@ public class ComponentFactory implements Serializable {
                 //Coordenada-12
                 //Novo combobox com locais dentro do range
                 final int range = 12;
-                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getLocal(),
+                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getParameterOrigin(ordemSelecionada),
                         range, isAllSelected(), false, 0, this.getMapaControler());
                 cNovo = jpTemp;
                 break;
@@ -455,7 +456,7 @@ public class ComponentFactory implements Serializable {
                 //Coordenada-12
                 //Novo combobox com locais dentro do range
                 final int range = 12;
-                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getLocal(),
+                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getParameterOrigin(ordemSelecionada),
                         range, isAllSelected(), false, 1, this.getMapaControler());
                 cNovo = jpTemp;
                 break;
@@ -464,7 +465,7 @@ public class ComponentFactory implements Serializable {
                 //Coordenada-12
                 //Novo combobox com locais dentro do range
                 final int range = 12;
-                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getLocal(),
+                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getParameterOrigin(ordemSelecionada),
                         range, isAllSelected(), false, 2, this.getMapaControler());
                 cNovo = jpTemp;
                 break;
@@ -473,7 +474,7 @@ public class ComponentFactory implements Serializable {
                 //Coordenada-12
                 //Novo combobox com locais dentro do range
                 final int range = 12;
-                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getLocal(),
+                SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getParameterOrigin(ordemSelecionada),
                         range, isAllSelected(), false, 0, this.getMapaControler());
                 cNovo = jpTemp;
                 break;
@@ -921,7 +922,13 @@ public class ComponentFactory implements Serializable {
             JComboBox cbTemp = (JComboBox) cNovo;
             try {
                 GenericoComboBoxModel gcbm = (GenericoComboBoxModel) cbTemp.getModel();
-                if (!vlInicialDisplay.equals("")) {
+                if (OrderEntryRules.recruitmentEquipment(ordemSelecionada, controle)) {
+                    int index;
+                    if (vlDefaultId != null && !vlDefaultId.isBlank()) index = gcbm.getIndexById(vlDefaultId);
+                    else if (vlInicialDisplay != null && !vlInicialDisplay.isBlank()) index = gcbm.getIndexByDisplay(vlInicialDisplay);
+                    else index = gcbm.getIndexById("no");
+                    if (index >= 0 && index < cbTemp.getItemCount()) cbTemp.setSelectedIndex(index);
+                } else if (!vlInicialDisplay.equals("")) {
                     int index = gcbm.getIndexByDisplay(vlInicialDisplay);
                     if (index == 0 && cbTemp.isEditable()) {
                         cbTemp.insertItemAt(vlInicialDisplay, 0);
@@ -961,7 +968,7 @@ public class ComponentFactory implements Serializable {
         } else if (cNovo instanceof JFormattedTextField) {
             //&& ordemSelecionada == actorOrdemGravada
             JFormattedTextField jtTemp = (JFormattedTextField) cNovo;
-            jtTemp.setText(vlInicialDisplay);
+            jtTemp.setText(OrderEntryRules.initialNumber(ordemSelecionada, controle, vlInicialDisplay, vlDefaultId));
         }
         if (cNovo instanceof JLabel && ((JLabel) cNovo).getText().equals(labels.getString("CONTROLE.NAO.IMPLEMENTADO"))) {
             log.fatal(labels.getString("CONTROLE.NAO.IMPLEMENTADO") + controle);
