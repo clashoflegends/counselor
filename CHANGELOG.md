@@ -1,5 +1,11 @@
 # What's New in Counselor
 
+## Unreleased
+
+### Clearer magic item discoveries
+
+- When a character investigates a landmark, newly processed nation results group the magic item locations they discover under one heading naming the character and landmark. The locations stay together, without blank lines between them.
+
 ## 30-DEC-2026 - v2.1.964
 
 ### Easier order entry
