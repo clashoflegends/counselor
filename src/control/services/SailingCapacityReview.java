@@ -45,7 +45,7 @@ public final class SailingCapacityReview {
     private static final LocalFacade LOCALS = new LocalFacade();
     private static final Log log = LogFactory.getLog(SailingCapacityReview.class);
     private static final Set<String> RECRUIT = Set.of("411", "413");
-    private static final Set<String> OTHER_CHANGES = Set.of("401", "414", "425", "428",
+    private static final Set<String> OTHER_CHANGES = Set.of("414", "425", "428",
             "728", "729", "741", "743", "745", "747", "782", "798");
 
     private SailingCapacityReview() { }
@@ -195,6 +195,13 @@ public final class SailingCapacityReview {
             }
         }
         Load projected = certain ? load(roster, port, game) : current;
+        if (certain && projected.overloaded()) {
+            Change muster = musterTransport(actor, sail, owned, game);
+            if (muster != null) {
+                certain = false;
+                cause = muster;
+            }
+        }
         if (projected.burden() > projected.ownCapacity() && projected.garrisonCapacity() > 0) {
             Change competitor = competingSail(actor, sail, owned, visible, game);
             if (competitor != null) {
@@ -234,13 +241,32 @@ public final class SailingCapacityReview {
                 // A city's recruitment changes its garrison, not the character's existing army.
                 relevant |= samePort && actor instanceof Cidade
                         && (RECRUIT.contains(code) || OTHER_CHANGES.contains(code));
-                relevant |= actor.getNacao() == sailor.getNacao() && "401".equals(code)
-                        && sailor.getLocal().getCidade() != null;
                 if (relevant && (number(order.getOrdem()) <= 0
                         || number(order.getOrdem()) <= number(sail.getOrdem()))) out.add(new Change(actor, order));
             }
         }
         return out;
+    }
+
+    // Muster adds troops to a garrison, never to a commanded fleet. Only new
+    // transport ships at this port could relieve a projected cargo shortfall.
+    private static Change musterTransport(Personagem sailor, PersonagemOrdem sail, List<BaseModel> owned, Partida game) {
+        Nacao nation = sailor.getNacao();
+        Cidade city = sailor.getLocal().getCidade();
+        if (!RecruitmentReview.canMusterAt(nation, city) || city.getRaca() == null || nation.getRaca() == null) return null;
+        for (BaseModel actor : owned) {
+            if (actor.getNacao() != nation) continue;
+            for (PersonagemOrdem order : actor.getAcoes().values()) {
+                if (order == null || order.getOrdem() == null || !"401".equals(code(order))
+                        || number(order.getOrdem()) > number(sail.getOrdem())) continue;
+                TipoTropa type = RecruitmentReview.troop(game, parameter(order, 0));
+                if (type != null && type.isBarcos() && ARMIES.getTransportesCapacity(type) > 0
+                        && SCENARIO.isTropaRecruitable(game.getCenario(), city.getRaca(), nation.getRaca(), type, city)) {
+                    return new Change(actor, order);
+                }
+            }
+        }
+        return null;
     }
 
     private static boolean recruit(Personagem actor, PersonagemOrdem order, PersonagemOrdem sail,
@@ -256,8 +282,8 @@ public final class SailingCapacityReview {
             for (PersonagemOrdem plan : candidate.getAcoes().values()) {
                 if (plan == null || plan.getOrdem() == null
                         || number(plan.getOrdem()) > number(sail.getOrdem())) continue;
-                if ("401".equals(code(plan)) || RECRUIT.contains(code(plan))
-                        && sameHex(local(candidate), actor.getLocal())) requests++;
+                if (("401".equals(code(plan)) && RecruitmentReview.canMusterAt(nation, city))
+                        || (RECRUIT.contains(code(plan)) && sameHex(local(candidate), actor.getLocal()))) requests++;
             }
         }
         if (requests != 1) return false;

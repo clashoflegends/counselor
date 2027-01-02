@@ -1,8 +1,10 @@
 package e2e;
 
 import control.services.ArtefatoConverter;
+import control.services.PersonagemConverter;
 import model.Artefato;
 import model.Habilidade;
+import model.Personagem;
 import org.junit.jupiter.api.Test;
 import persistenceCommons.BundleManager;
 
@@ -303,6 +305,22 @@ class MagicItemDetailTest {
 
         assertEquals(1, text.split(java.util.regex.Pattern.quote("A star-forged blade."), -1).length - 1,
                 "the same sentence appears twice: " + text);
+    }
+
+    @Test
+    void characterResultsEndWithOnlyTheHeldItemNames() throws Exception {
+        TestWorld.load();
+        Personagem pc = new Personagem();
+        pc.setNome("Scout");
+        pc.setVida(100);
+        String heading = persistenceCommons.SettingsManager.getInstance().getBundleManager().getString("ARTEFATOS");
+        String empty = PersonagemConverter.getResultado(pc);
+        assertFalse(empty.contains(heading));
+        pc.getArtefatos().put("Sword", item("Sword", "Keep this in the details tab"));
+        pc.getArtefatos().put("Cloak", item("Cloak", null));
+        assertEquals(empty + "\n" + heading + "\n\tCloak\n\tSword\n", PersonagemConverter.getResultado(pc));
+        pc.getArtefatos().clear();
+        assertEquals(empty, PersonagemConverter.getResultado(pc));
     }
 
     /** No item selected is not an error, and an item with no history is not either. */

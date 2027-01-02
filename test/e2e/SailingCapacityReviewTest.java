@@ -239,6 +239,46 @@ class SailingCapacityReviewTest {
         assertTrue(f.audit().isEmpty());
     }
 
+    @Test void attackThenSailAtAnEnemyCityDoesNotDependOnMuster() {
+        Fixture f = new Fixture();
+        Personagem sailor = f.commander("Captain", 0, 0);
+        TipoTropa warship = new TipoTropa(); warship.setCodigo("ws");
+        ability(warship, ";TTN;", 1); ability(warship, ";TT0;", 1);
+        put(sailor.getExercito(), warship, 100);
+        f.order(sailor, 0, "230", 230);
+        f.sail(sailor);
+        f.city.setTamanho(4); f.city.setNacao(new Nacao());
+        Personagem other = f.commander("Caller", 0, 0);
+        f.order(other, 0, "401", 401, "inf");
+        assertTrue(f.audit().isEmpty());
+        assertEquals(0, f.skipped.get());
+        put(sailor.getExercito(), f.troop, 1);
+        assertEquals(Kind.SAIL_CAPACITY, only(f).getKind());
+        f.order(other, 0, "401", 401, "tr");
+        assertEquals(Kind.SAIL_CAPACITY, only(f).getKind());
+    }
+
+    @Test void onlyMusteredTransportsAtAnEligiblePortCanHelpOverloadedSailors() {
+        Fixture f = new Fixture();
+        Personagem captain = f.commander("Captain", 250, 1);
+        f.sail(captain);
+        f.city.setTamanho(4);
+        Personagem caller = f.commander("Caller", 0, 0);
+        f.order(caller, 0, "401", 401, "tr");
+        assertTrue(f.audit().isEmpty());
+        put(captain.getExercito(), f.troop, 251);
+        assertEquals(Kind.SAIL_CAPACITY_UNCERTAIN, only(f).getKind());
+        f.city.setTamanho(3);
+        assertEquals(Kind.SAIL_CAPACITY, only(f).getKind());
+        ability(f.nation, ";PMT;", 3);
+        assertEquals(Kind.SAIL_CAPACITY_UNCERTAIN, only(f).getKind());
+        f.race.getTropas().remove(f.ship);
+        assertEquals(Kind.SAIL_CAPACITY, only(f).getKind());
+        f.order(caller, 0, "401", 401, "inf");
+        assertEquals(Kind.SAIL_CAPACITY, only(f).getKind());
+        assertEquals(0, f.skipped.get());
+    }
+
     @Test void troopWeightsAndWeightlessTypesUseTheSharedRules() {
         Fixture f = new Fixture(); Personagem p = f.commander("Weighted", 200, 1);
         ability(f.troop, ";TT2;", 2);

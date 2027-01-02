@@ -234,12 +234,12 @@ class ReviewLabelFormatTest {
     }
 
     @Test
-    void equipmentFilterNeverHidesRequiredResourcesOrOtherFindings() {
+    void recruitmentFilterHidesOnlyCombinedCapacityAndOptionalEquipment() {
         for (Kind kind : Kind.values()) {
             for (boolean openSlots : new boolean[]{false, true}) {
                 for (boolean equipment : new boolean[]{false, true}) {
                     boolean expected = (openSlots || !TurnReviewDialog.isOpenSlot(kind))
-                            && (equipment || kind != Kind.RECRUIT_EQUIPMENT);
+                            && (equipment || (kind != Kind.RECRUIT_EQUIPMENT && kind != Kind.RECRUIT_CAPACITY));
                     assertEquals(expected, TurnReviewDialog.isVisible(kind, openSlots, equipment), kind.toString());
                 }
             }

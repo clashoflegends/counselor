@@ -124,9 +124,9 @@ public final class TurnReviewDialog extends JDialog {
                 "Early in a turn almost every actor is unplanned, and those rows bury the ones worth reading."));
         showSlots.setBorder(BorderFactory.createEmptyBorder(0, 12, 6, 12));
         final JCheckBox showEquipment = new JCheckBox(tx("REVIEW.FILTER.EQUIPMENT",
-                "Show optional equipment shortages"), showOptionalEquipment());
+                "Show recruitment slot and equipment shortages"), showOptionalEquipment());
         showEquipment.setToolTipText(tx("REVIEW.FILTER.EQUIPMENT.HINT",
-                "Show shortages that may reduce weapons or armour quality. Required recruitment materials are always checked."));
+                "Show orders competing for recruitment slots and shortages of optional weapons or armour. Individual order limits and required materials stay visible."));
         showEquipment.setBorder(BorderFactory.createEmptyBorder(0, 12, 6, 12));
         showSlots.addActionListener(e -> updateFilter(SHOW_OPEN_SLOTS, showSlots.isSelected(),
                 showSlots.isSelected(), showEquipment.isSelected()));
@@ -273,7 +273,8 @@ public final class TurnReviewDialog extends JDialog {
 
     public static boolean isVisible(TurnReview.Kind kind, boolean withOpenSlots, boolean withEquipment) {
         return (withOpenSlots || !isOpenSlot(kind))
-                && (withEquipment || kind != TurnReview.Kind.RECRUIT_EQUIPMENT);
+                && (withEquipment || (kind != TurnReview.Kind.RECRUIT_EQUIPMENT
+                        && kind != TurnReview.Kind.RECRUIT_CAPACITY));
     }
 
     /**

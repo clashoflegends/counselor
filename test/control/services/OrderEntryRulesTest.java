@@ -1,5 +1,6 @@
 package control.services;
 
+import business.facade.LocalFacade;
 import java.util.Arrays;
 import java.util.List;
 import java.util.SortedMap;
@@ -123,6 +124,76 @@ class OrderEntryRulesTest {
         assertSame(plan.hexes.get("0301"), plan.origin());
         assertSame(plan.hexes.get("0101"), leader.getLocal());
         assertSame(leader, plan.pc.getLider());
+    }
+
+    private static PersonagemOrdem action(Personagem actor, int slot, Ordem order, String... parameters) {
+        PersonagemOrdem action = new PersonagemOrdem();
+        action.setOrdem(order);
+        action.setParametrosId(Arrays.asList(parameters));
+        actor.setAcao(slot, action);
+        return action;
+    }
+
+    @Test
+    void mappingAfterSelfTransferMeasuresFromTheSplitHex() {
+        Plan plan = new Plan();
+        for (String code : List.of("1414", "1413", "1313", "1214", "0821")) {
+            Local hex = new Local();
+            hex.setCodigo(code);
+            hex.setCoordenadas(code);
+            plan.hexes.put(code, hex);
+        }
+        Personagem leader = new Personagem();
+        leader.setCodigo("LEAD");
+        leader.setLocal(plan.hexes.get("1414"));
+        plan.pc.setLocal(leader.getLocal());
+        plan.pc.setLider(leader);
+        action(leader, 1, order("850", 1850, "Mov", "Direcao_Ex"), "nw;w;sw;nr");
+        action(plan.pc, 0, plan.mapping, "0821");
+        LocalFacade distances = new LocalFacade();
+        Local target = plan.hexes.get("0821");
+        assertSame(plan.hexes.get("1214"), plan.origin());
+        assertEquals(8, distances.getDistancia(plan.origin(), target));
+
+        // Slot order is immaterial. Receiving troops creates an independent command before the march.
+        action(plan.pc, 1, order("424", 1424, "Misc", "Personagem_Local"), "PC",
+                "<tree-map><entry><string>ar</string><int>452</int></entry></tree-map>");
+        assertSame(plan.hexes.get("1414"), plan.origin());
+        assertEquals(10, distances.getDistancia(plan.origin(), target));
+        assertSame(leader, plan.pc.getLider());
+        assertSame(leader.getLocal(), plan.pc.getLocal());
+    }
+
+    @Test
+    void onlyTheRecipientStopsFollowingAndOnlyBeforeTheRelevantMove() {
+        Plan plan = new Plan();
+        Personagem leader = new Personagem();
+        leader.setCodigo("LEAD");
+        leader.setLocal(plan.pc.getLocal());
+        plan.pc.setLider(leader);
+        plan.move(leader, 1, 1850, "Direcao_Ex", "e;nr");
+        Ordem transfer = order("424", 1424, "Misc", "Personagem_Local");
+        action(plan.pc, 0, transfer, "OTHER", "troops");
+        assertSame(plan.hexes.get("0201"), plan.origin());
+        action(leader, 0, transfer, "pc", "troops");
+        assertSame(plan.hexes.get("0101"), plan.origin());
+        transfer.setNumero(1900);
+        assertSame(plan.hexes.get("0201"), plan.origin());
+    }
+
+    @Test
+    void leavingOrTakingCommandStillAllowsAnIndependentMarch() {
+        for (String code : List.of("760", "790", "782")) {
+            Plan plan = new Plan();
+            Personagem leader = new Personagem();
+            leader.setCodigo("LEAD");
+            leader.setLocal(plan.pc.getLocal());
+            plan.pc.setLider(leader);
+            plan.move(leader, 0, 1830, "Direcao_Ex", "e;nr");
+            action(plan.pc, 0, order(code, 1700, "Misc", ""));
+            plan.move(plan.pc, 1, 1850, "Direcao_Ex", "e;e;nr");
+            assertSame(plan.hexes.get("0301"), plan.origin(), code);
+        }
     }
 
     @Test

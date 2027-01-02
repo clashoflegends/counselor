@@ -342,6 +342,18 @@ public class PersonagemConverter implements Serializable {
         return ret;
     }
 
+    static boolean isLivingDragon(Personagem character) {
+        return character != null && character.isNpc() && character.getVida() > 0
+                && character.hasHabilidade(";RDR;");
+    }
+
+    static boolean isMyDragon(Personagem character, Jogador player) {
+        if (player == null || !isLivingDragon(character)) return false;
+        Personagem rider = character.getLider();
+        return rider != null && rider.getVida() > 0 && rider.getNacao() != null
+                && player.isNacao(rider.getNacao());
+    }
+
     public static List<Personagem> listaByFiltro(String filtro) {
         List<Personagem> ret = new ArrayList();
         if (filtro.equalsIgnoreCase("all")) {
@@ -375,6 +387,11 @@ public class PersonagemConverter implements Serializable {
                     }
                 } catch (NullPointerException e) {
                 }
+            }
+        } else if (filtro.equalsIgnoreCase("mydragons")) {
+            Jogador player = WorldFacadeCounselor.getInstance().getJogadorAtivo();
+            for (Personagem character : listFactory.listPersonagens()) {
+                if (isMyDragon(character, player)) ret.add(character);
             }
         } else if (filtro.equalsIgnoreCase("double")) {
             for (Personagem personagem : listFactory.listPersonagens()) {
@@ -579,8 +596,16 @@ public class PersonagemConverter implements Serializable {
      * (Litoral), Aldeia de Rhodes da nação Persia.
      */
     public static String getResultado(Personagem personagem) {
-        //Cenario cenario = WorldFacadeCounselor.getInstance().getCenario();
-        return personagemFacade.getResultado(personagem) + "\n" + getPericias(personagem);
+        String results = personagemFacade.getResultado(personagem) + "\n" + getPericias(personagem);
+        Collection<Artefato> held = personagemFacade.getArtefatos(personagem);
+        if (held.isEmpty()) return results;
+
+        StringRet items = new StringRet();
+        items.add(labels.getString("ARTEFATOS"));
+        for (Artefato item : held) {
+            items.add(ArtefatoConverter.getInfo(item));
+        }
+        return results + "\n" + items.getText();
     }
 
     public static String getPericias(Personagem personagem) {

@@ -87,12 +87,10 @@ public final class RecruitmentReview {
                         TipoTropa troop = troop(game, parameter(order, muster ? 0 : 1));
                         if (troop == null) throw new IllegalArgumentException();
                         if (muster) {
-                            int minimum = nation.hasHabilidade(";PMT;") ? Math.min(4, nation.getHabilidadeValor(";PMT;"))
-                                    : nation.hasHabilidadeNacao("0048") ? Math.min(4, nation.getHabilidadeNacaoValor("0048")) : 4;
                             Set<Cidade> visited = Collections.newSetFromMap(new IdentityHashMap<>());
                             for (Cidade city : nation.getCidades()) {
                                 if (!visited.add(city)) continue;
-                                if (city.getTamanho() >= minimum && !city.isSitiado()) {
+                                if (canMusterAt(nation, city)) {
                                     audit(out, cities, gold, representatives, actor, entry.getKey(), order,
                                             city, nation, troop, game, true);
                                 }
@@ -314,7 +312,14 @@ public final class RecruitmentReview {
         }
     }
 
-    private static TipoTropa troop(Partida game, String code) {
+    static boolean canMusterAt(Nacao nation, Cidade city) {
+        if (city == null || city.getNacao() != nation || city.isSitiado()) return false;
+        int minimum = nation.hasHabilidade(";PMT;") ? Math.min(4, nation.getHabilidadeValor(";PMT;"))
+                : nation.hasHabilidadeNacao("0048") ? Math.min(4, nation.getHabilidadeNacaoValor("0048")) : 4;
+        return city.getTamanho() >= minimum;
+    }
+
+    static TipoTropa troop(Partida game, String code) {
         // Lists may be indexed by names. Resolve the object's stable code rather than the map key.
         for (TipoTropa troop : game.getCenario().getTipoTropas().values()) {
             if (code.equalsIgnoreCase(troop.getCodigo())) return troop;

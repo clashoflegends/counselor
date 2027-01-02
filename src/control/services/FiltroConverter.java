@@ -75,6 +75,9 @@ public class FiltroConverter implements Serializable {
             lista.add(new GenericoComboObject(labels.getString("FILTRO.MYINFO"), "mypcinfo"));
             lista.add(new GenericoComboObject(labels.getString("FILTRO.CAPITAL"), "capital"));
             lista.add(new GenericoComboObject(labels.getString("FILTRO.ARMY"), "army"));
+            if (listFactory.listPersonagens().stream().anyMatch(PersonagemConverter::isLivingDragon)) {
+                lista.add(new GenericoComboObject(labels.getString("FILTRO.DRAGONS"), "mydragons"));
+            }
             lista.add(new GenericoComboObject(labels.getString("FILTRO.DOUBLES"), "double"));
             lista.add(new GenericoComboObject(labels.getString("FILTRO.OPENSLOT"), "openslot"));
             for (String skillName : TitleFactory.getTipoSkill()) {

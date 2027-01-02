@@ -1,11 +1,15 @@
 package e2e;
 
 import baseLib.GenericoComboObject;
+import business.MovimentoPersonagem;
+import business.facade.LocalFacade;
 import control.facade.WorldFacadeCounselor;
 import control.support.ActorInterfacePersonagem;
 import gui.services.ComponentFactory;
 import gui.subtabs.SubTabCoordenadas;
+import java.util.Arrays;
 import java.util.List;
+import javax.swing.JComboBox;
 import javax.swing.SwingUtilities;
 import model.Habilidade;
 import model.Local;
@@ -41,6 +45,38 @@ class OrderEntryUxTest {
             if (previousFlag == null) world.getPartida().getHabilidades().remove(";GAR;");
             else world.getPartida().addHabilidade(previousFlag);
         }
+    }
+
+    @Test
+    void outOfRangeMappingTargetIsDisplayedButCannotBePickedAgain() throws Exception {
+        var world = TestWorld.load();
+        Local origin = world.getLocais().values().iterator().next();
+        LocalFacade distances = new LocalFacade();
+        Local saved = world.getLocais().values().stream()
+                .filter(hex -> distances.getDistancia(origin, hex) == 10).findFirst().orElseThrow();
+        SwingUtilities.invokeAndWait(() -> {
+            var factory = new ComponentFactory();
+            factory.setActor(new ActorInterfacePersonagem() {
+                @Override public Local getParameterOrigin(Ordem order) { return origin; }
+            });
+            Ordem mapping = new Ordem(); mapping.setCodigo("970"); mapping.setNumero(1970);
+            mapping.setParametrosIde(new String[]{"Coordenada_8W"});
+            var picker = (SubTabCoordenadas) factory.getParametroComponent("Coordenada_8W",
+                    saved.getCoordenadas(), saved.getCoordenadas(), mapping);
+            var selected = (GenericoComboObject) picker.getCoordenadaSelected();
+            var movement = (MovimentoPersonagem) selected.getObject();
+            assertSame(saved, movement.getDestino());
+            assertEquals(10, movement.getDistancia());
+            assertEquals(8, movement.getLimiteMovimento());
+            var combo = (JComboBox<?>) Arrays.stream(picker.getComponents())
+                    .filter(JComboBox.class::isInstance).findFirst().orElseThrow();
+            assertEquals(-1, combo.getSelectedIndex());
+            for (int i = 0; i < combo.getItemCount(); i++) {
+                assertNotEquals(saved.getCodigo(), ((GenericoComboObject) combo.getItemAt(i)).getComboId());
+            }
+            combo.setSelectedIndex(0);
+            assertNotEquals(saved.getCodigo(), picker.getCoordenadaSelected().getComboId());
+        });
     }
 
     @Test

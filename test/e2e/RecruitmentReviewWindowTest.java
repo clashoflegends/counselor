@@ -48,11 +48,11 @@ class RecruitmentReviewWindowTest {
                 assertTrue(detail.getText().contains("Open actor"));
                 filter.invoke(dialog,false,true); ((AbstractTableModel)table.getModel()).fireTableDataChanged();
                 assertEquals("",detail.getText(),"hidden findings must not leave stale selected details");
-                assertEquals(2,table.getRowCount(),"required capacity and optional equipment are both visible");
+                assertEquals(2,table.getRowCount(),"combined capacity and optional equipment are both visible");
                 int equipmentView=table.convertRowIndexToView(1); table.setRowSelectionInterval(equipmentView,equipmentView);
                 assertTrue(detail.getText().contains("Bronze"));
                 filter.invoke(dialog,false,false); ((AbstractTableModel)table.getModel()).fireTableDataChanged();
-                assertEquals(1,table.getRowCount(),"required capacity remains after optional equipment is hidden");
+                assertEquals(0,table.getRowCount(),"combined capacity and optional equipment hide together");
                 assertEquals("",detail.getText());
                 assertNotNull(table.getActionMap().get("review-jump"));
                 assertTrue(dialog.getWidth()<1920); assertTrue(dialog.getHeight()<1040);

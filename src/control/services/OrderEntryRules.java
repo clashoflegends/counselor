@@ -107,7 +107,7 @@ public final class OrderEntryRules {
         Local current = actor.getLocal();
         if (actor.getLider() != null) {
             int departure = moves.isEmpty() ? phase : moves.get(0).getOrdem().getNumero();
-            current = before(actor.getLider(), departure, hexes, visited);
+            current = before(actor.getLider(), followUntil(actor, departure), hexes, visited);
         }
         int previous = -1;
         for (PersonagemOrdem action : moves) {
@@ -129,5 +129,41 @@ public final class OrderEntryRules {
             }
         }
         return current;
+    }
+
+    /**
+     * A passenger can leave before the leader moves, without issuing a movement order.
+     * Keep earlier travel with the leader, then start any independent path at the split.
+     * As with movement, assume the planned orders succeed.
+     */
+    private static int followUntil(Personagem passenger, int departure) {
+        for (Personagem issuer : passenger.getLocal().getPersonagens().values()) {
+            if (issuer == null || issuer.getLocal() != passenger.getLocal()
+                    || issuer.getNacao() != passenger.getNacao()) continue;
+            for (PersonagemOrdem action : issuer.getAcoes().values()) {
+                if (action == null || action.getOrdem() == null) continue;
+                Ordem order = action.getOrdem();
+                int phase = order.getNumero();
+                if (phase <= 0 || phase >= departure || order.getCodigo() == null) continue;
+                boolean leaves = switch (order.getCodigo()) {
+                    // Leave group/army or assume command of a garrison.
+                    case "760", "790", "782" -> issuer == passenger;
+                    // The recipient takes independent command, including a transfer to oneself.
+                    case "424" -> receivesTroops(passenger, action);
+                    default -> false;
+                };
+                if (leaves) departure = phase;
+            }
+        }
+        return departure;
+    }
+
+    private static boolean receivesTroops(Personagem passenger, PersonagemOrdem transfer) {
+        List<String> parameters = transfer.getParametrosId();
+        if (parameters == null || parameters.size() < 2 || parameters.get(0) == null
+                || parameters.get(1) == null || parameters.get(1).isBlank()) return false;
+        String target = parameters.get(0).strip();
+        return !target.isEmpty() && !"Guarnicao".equalsIgnoreCase(target)
+                && target.equalsIgnoreCase(passenger.getCodigo().strip());
     }
 }
