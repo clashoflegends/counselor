@@ -1,6 +1,6 @@
 # What's New in Counselor
 
-## Unreleased
+## 01-JAN-2027 - v2.1.965
 
 ### Named Dragonbinder horns
 
@@ -18,6 +18,8 @@
 - Character results list carried magic items below skills and powers, including in the detached window.
 - Review now groups competing recruitment orders with optional equipment shortages under one checkbox. Individual order limits and required materials stay visible.
 - Sailing checks no longer flag an unrelated Muster order when your fleet needs no cargo space or the port belongs to another nation.
+- Fleets stop when they reach land unless a continuous river lets them sail through. Route planning now checks that rivers connect across hex borders and charges the actual cost of reaching shore.
+- The threat map now shows where a fleet can sail next turn after stopping on an ordinary shore.
 
 ### Map interaction
 
@@ -35,6 +37,11 @@
 ### Clearer magic item discoveries
 
 - When a character investigates a landmark, newly processed nation results group the magic item locations they discover under one heading naming the character and landmark. The locations stay together, without blank lines between them.
+
+### Website (clashlegends.com)
+
+- My Games and manual uploads now identify orders files for a different player, game or turn. Use Counselor to load a teammate's orders.
+- Eliminated nations leave the active roster after the next sync; completed turns remain in game history.
 
 ## 30-DEC-2026 - v2.1.964
 
