@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Isolated evaluation only. Not a dependency of the Counselor build. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>map3d.prototype</groupId><artifactId>desktop-probe</artifactId><version>1.0-SNAPSHOT</version>
+  <properties>
+    <maven.compiler.release>21</maven.compiler.release><project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <jcef.version>152.0.6</jcef.version>
+    <jcef.build>jcef-17e805a+cef-152.0.6+g708dc14+chromium-152.0.7977.83</jcef.build>
+  </properties>
+  <dependencies>
+    <dependency><groupId>me.friwi</groupId><artifactId>jcefmaven</artifactId><version>${jcef.version}</version></dependency>
+  </dependencies>
+  <profiles>
+    <profile><id>macosx-amd64</id><dependencies>
+      <dependency><groupId>me.friwi</groupId><artifactId>jcef-natives-macosx-amd64</artifactId><version>${jcef.build}</version><scope>runtime</scope></dependency>
+    </dependencies></profile>
+    <profile><id>macosx-arm64</id><dependencies>
+      <dependency><groupId>me.friwi</groupId><artifactId>jcef-natives-macosx-arm64</artifactId><version>${jcef.build}</version><scope>runtime</scope></dependency>
+    </dependencies></profile>
+    <profile><id>windows-amd64</id><dependencies>
+      <dependency><groupId>me.friwi</groupId><artifactId>jcef-natives-windows-amd64</artifactId><version>${jcef.build}</version><scope>runtime</scope></dependency>
+    </dependencies></profile>
+  </profiles>
+  <build><plugins>
+    <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId><version>3.14.0</version></plugin>
+    <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-dependency-plugin</artifactId><version>3.8.1</version></plugin>
+  </plugins></build>
+</project>

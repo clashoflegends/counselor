@@ -28,6 +28,7 @@ public class Main implements Serializable {
     @SuppressWarnings("static-access")
     public static void main(String[] args) {
         launchMs = System.currentTimeMillis();
+        control.services.map3d.Map3DBootstrap.prepareAtStartup();
         reconfigureLogForInstaller();
         pruneOldDailyLogs();
         // Invokes Gui to display turn results

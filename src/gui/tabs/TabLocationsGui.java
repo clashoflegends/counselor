@@ -293,7 +293,7 @@ public class TabLocationsGui extends TabBase implements Serializable, IAcaoGui {
 
     private void doPrintTag(Local hex) {
         try {
-            getMapaControler().printTag(hex);
+            showMapTag(hex);
         } catch (NullPointerException ex) {
             this.doTagHide();
         }

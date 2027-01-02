@@ -46,6 +46,7 @@ public class WorldBuilderControl extends ControlBase implements Serializable, Ac
     public void receiveDispatch(int msgName, Local aLocal) {
         if (msgName == DispatchManager.LOCAL_MAP_CLICK) {
             local = aLocal;
+            if (aLocal == null) return;
             getTabGui().setCoordenada(aLocal.getCoordenadas());
             getTabGui().setTerrenoModel(getTerrenoComboModel(), aLocal.getTerreno());
         }

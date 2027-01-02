@@ -16,7 +16,12 @@ if [ -d "$DIR/.update/dist" ]; then
     [ -d "$DIR/dist.old" ] && mv "$DIR/dist.old" "$DIR/dist"
   fi
 fi
-java \
+MAC_3D_FLAGS=()
+if [ "$(uname -s)" = Darwin ]; then
+  MAC_3D_FLAGS=(--add-opens java.desktop/sun.awt=ALL-UNNAMED
+    --add-opens java.desktop/sun.lwawt=ALL-UNNAMED --add-opens java.desktop/sun.lwawt.macosx=ALL-UNNAMED)
+fi
+java "${MAC_3D_FLAGS[@]}" \
   -splash:"$DIR/dist/teaser_whs01.png" \
   -Dclash.distro=portable-jar \
   --add-opens java.base/java.util=ALL-UNNAMED \

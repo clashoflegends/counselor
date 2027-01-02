@@ -434,7 +434,7 @@ public class TabPersonagensGui extends TabBase implements Serializable, IAcaoGui
 
     public void doPersonagemMuda(Personagem personagem) {
         setPersonagem(personagem);
-        getMapaControler().printTag(personagemFacade.getLocal(personagem));
+        showMapTag(personagemFacade.getLocal(personagem));
         doConfigTabs();
         portraitControler.showPortrait(personagem);
         //verifica se o personagem pode receber ordens...
@@ -449,6 +449,14 @@ public class TabPersonagensGui extends TabBase implements Serializable, IAcaoGui
             //refem ou morto, nao pode dar ordem
             //forca selecao para vazio, limpando quadro de parametros
             stOrdens.doOrdemClear();
+        }
+    }
+
+    @Override public void reassertMapTag() {
+        super.reassertMapTag();
+        if (isMapTabActive() && stOrdens != null && personagemAtivo != null
+                && personagemFacade.getLocal(personagemAtivo) == getMapaControler().getLocal()) {
+            stOrdens.restoreMapAnnotations();
         }
     }
 

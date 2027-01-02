@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+### Experimental 3D map
+
+- Explore your turn in an optional 3D map with terrain, settlements, forces, landmarks and visible map markers. Select **3D view (experimental)** in Map Settings; the familiar 2D view remains available.
+- Map selections, order targets, routes, ranges and city-development overlays work with Counselor's existing tools. The interface follows your light or dark theme while the landscape stays in daylight.
+- Windows and Apple Silicon installer packages include the 3D engine. No separate browser, Python installation or runtime download is needed. Mac player testing is still pending.
+
+### Characters and turn review
+
+- Choose **My dragons** in the Characters list to see the dragons ridden by characters from your nations.
+- Character results list carried magic items below skills and powers, including in the detached window.
+- Review now groups competing recruitment orders with optional equipment shortages under one checkbox. Individual order limits and required materials stay visible.
+- Sailing checks no longer flag an unrelated Muster order when your fleet needs no cargo space or the port belongs to another nation.
+
+### Map interaction
+
+- The optional 3D runtime package is nearly half the size, with a duplicate build archive and the retired companion viewer removed. No Python installation is required to use Counselor.
+- 3D map clicks update matching location cells, Hex Info and map tools through the same selection event as 2D, without changing the selected character.
+- Switching data tabs or clicking an already-selected row restores that row's hex without reloading unsaved orders. Clearing the selection clears the tag and location highlights in both views.
+- The 3D selected hex has a stronger outline at every zoom level. Map routes stay behind the Selected Hex panel.
+- Submit status changes retain the loaded upload icon while changing its color.
+- Selecting a character returns keyboard focus to the order list after table selection finishes, so typing an order's first letter works again.
+
+### Map Area
+
+- The map now measures range from where a character leaves a group or takes command of troops. It still accounts for any movement they make afterward.
+
 ### Clearer magic item discoveries
 
 - When a character investigates a landmark, newly processed nation results group the magic item locations they discover under one heading naming the character and landmark. The locations stay together, without blank lines between them.

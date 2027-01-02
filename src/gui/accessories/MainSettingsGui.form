@@ -988,22 +988,6 @@
               <Group type="102" attributes="0">
                   <EmptySpace max="-2" attributes="0"/>
                   <Group type="103" groupAlignment="0" attributes="0">
-                      <Component id="hexTagFrameCheckBox" alignment="0" min="-2" max="-2" attributes="0"/>
-                      <Group type="102" alignment="0" attributes="0">
-                          <Group type="103" groupAlignment="0" attributes="0">
-                              <Component id="armyPathLabel" alignment="0" min="-2" max="-2" attributes="0"/>
-                              <Component id="hexTagStyleLabel" alignment="0" min="-2" max="-2" attributes="0"/>
-                              <Component id="mapTilesLabel" alignment="0" min="-2" max="-2" attributes="0"/>
-                              <Component id="pcPathLabel" alignment="0" min="-2" max="-2" attributes="0"/>
-                          </Group>
-                          <EmptySpace type="separate" min="-2" max="-2" attributes="0"/>
-                          <Group type="103" groupAlignment="0" attributes="0">
-                              <Component id="pcPathComboBox" min="-2" max="-2" attributes="0"/>
-                              <Component id="mapTilesComboBox" alignment="0" min="-2" max="-2" attributes="0"/>
-                              <Component id="hexTagStyleComboBox" alignment="0" min="-2" max="-2" attributes="0"/>
-                              <Component id="armyPathComboBox" alignment="0" min="-2" max="-2" attributes="0"/>
-                          </Group>
-                      </Group>
                       <Group type="102" alignment="0" attributes="0">
                           <Component id="mountainColorButton" min="-2" max="-2" attributes="0"/>
                           <EmptySpace max="-2" attributes="0"/>
@@ -1012,6 +996,24 @@
                           <Component id="unknownColorButton" min="-2" max="-2" attributes="0"/>
                       </Group>
                       <Component id="rangeColorButton" alignment="0" min="-2" max="-2" attributes="0"/>
+                      <Group type="102" alignment="0" attributes="0">
+                          <Group type="103" groupAlignment="0" max="-2" attributes="0">
+                              <Component id="armyPathLabel" alignment="0" max="32767" attributes="0"/>
+                              <Component id="hexTagStyleLabel" alignment="0" min="-2" max="-2" attributes="0"/>
+                              <Component id="mapTilesLabel" alignment="0" min="-2" max="-2" attributes="0"/>
+                              <Component id="pcPathLabel" alignment="0" min="-2" max="-2" attributes="0"/>
+                              <Component id="hexTagFrameCheckBox" alignment="0" min="-2" max="-2" attributes="0"/>
+                              <Component id="map3DRuntimeStatusLabel" alignment="0" max="32767" attributes="0"/>
+                          </Group>
+                          <EmptySpace type="separate" max="-2" attributes="0"/>
+                          <Group type="103" groupAlignment="0" max="-2" attributes="0">
+                              <Component id="pcPathComboBox" min="-2" max="-2" attributes="0"/>
+                              <Component id="mapTilesComboBox" alignment="0" max="32767" attributes="0"/>
+                              <Component id="hexTagStyleComboBox" alignment="0" min="-2" max="-2" attributes="0"/>
+                              <Component id="armyPathComboBox" alignment="0" min="-2" max="-2" attributes="0"/>
+                              <Component id="map3DRuntimeButton" alignment="0" max="32767" attributes="0"/>
+                          </Group>
+                      </Group>
                   </Group>
                   <EmptySpace min="-2" pref="207" max="-2" attributes="0"/>
               </Group>
@@ -1031,6 +1033,11 @@
                       <Component id="hexTagStyleComboBox" alignment="3" min="-2" max="-2" attributes="0"/>
                   </Group>
                   <EmptySpace type="unrelated" min="-2" max="-2" attributes="0"/>
+                  <Group type="103" groupAlignment="3" attributes="0">
+                      <Component id="map3DRuntimeButton" alignment="3" min="-2" max="-2" attributes="0"/>
+                      <Component id="map3DRuntimeStatusLabel" alignment="3" min="-2" max="-2" attributes="0"/>
+                  </Group>
+                  <EmptySpace max="-2" attributes="0"/>
                   <Component id="hexTagFrameCheckBox" min="-2" max="-2" attributes="0"/>
                   <EmptySpace type="unrelated" min="-2" max="-2" attributes="0"/>
                   <Group type="103" groupAlignment="3" attributes="0">
@@ -1050,7 +1057,7 @@
                   </Group>
                   <EmptySpace max="-2" attributes="0"/>
                   <Component id="rangeColorButton" min="-2" max="-2" attributes="0"/>
-                  <EmptySpace min="-2" pref="100" max="-2" attributes="0"/>
+                  <EmptySpace min="-2" pref="70" max="-2" attributes="0"/>
               </Group>
           </Group>
         </DimensionLayout>
@@ -1129,13 +1136,14 @@
         <Component class="javax.swing.JComboBox" name="mapTilesComboBox">
           <Properties>
             <Property name="model" type="javax.swing.ComboBoxModel" editor="org.netbeans.modules.form.editors2.ComboBoxModelEditor">
-              <StringArray count="6">
+              <StringArray count="7">
                 <StringItem index="0" value="2a"/>
                 <StringItem index="1" value="2b"/>
                 <StringItem index="2" value="2d"/>
                 <StringItem index="3" value="3d"/>
                 <StringItem index="4" value="flat"/>
                 <StringItem index="5" value="A1"/>
+                <StringItem index="6" value="3D view (experimental)"/>
               </StringArray>
             </Property>
             <Property name="selectedItem" type="java.lang.Object" editor="org.netbeans.modules.form.RADConnectionPropertyEditor">
@@ -1205,6 +1213,16 @@
               <ResourceString bundle="labels.properties" key="SETTINGS.MAP.COLORHEXRANGE" replaceFormat="java.util.ResourceBundle.getBundle(&quot;{bundleNameSlashes}&quot;).getString(&quot;{key}&quot;)"/>
             </Property>
             <Property name="actionCommand" type="java.lang.String" value="RangeColorButton"/>
+          </Properties>
+        </Component>
+        <Component class="javax.swing.JButton" name="map3DRuntimeButton">
+          <Properties>
+            <Property name="text" type="java.lang.String" value="jButton1"/>
+          </Properties>
+        </Component>
+        <Component class="javax.swing.JLabel" name="map3DRuntimeStatusLabel">
+          <Properties>
+            <Property name="text" type="java.lang.String" value="jLabel1"/>
           </Properties>
         </Component>
       </SubComponents>

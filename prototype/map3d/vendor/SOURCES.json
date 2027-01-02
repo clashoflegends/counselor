@@ -1,0 +1,26 @@
+{
+  "version": "0.183.0",
+  "license": "MIT",
+  "files": [
+    {
+      "file": "three.module.js",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.183.0/build/three.module.js",
+      "sha256": "d8ecc4fc0852d9690085411d17307c50e25de9dabb14f4d5a942c6ae0e2bad29"
+    },
+    {
+      "file": "three.core.js",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.183.0/build/three.core.js",
+      "sha256": "6ed72f08289a29f547bb0ab96e396a1fa2e9921ecff743fd99e0fd927bc00d7c"
+    },
+    {
+      "file": "OrbitControls.js",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.183.0/examples/jsm/controls/OrbitControls.js",
+      "sha256": "09673b997864b8091943d2673637c0f31f7cf67daeddd0902fce9bf098a8d093"
+    },
+    {
+      "file": "LICENSE",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.183.0/LICENSE",
+      "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc"
+    }
+  ]
+}

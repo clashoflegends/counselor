@@ -137,6 +137,8 @@ public final class MainMapaGui extends javax.swing.JPanel implements Serializabl
             // here (so it lands at 1x). Re-place it at the resolved zoom once layout settles.
             javax.swing.SwingUtilities.invokeLater(this::refreshFocusTag);
         }
+        // An embedded renderer may temporarily replace this panel without changing the report.
+        if (scoutsPresent || convergePresent) syncOverlayAnimation();
     }
 
     /**
@@ -147,7 +149,7 @@ public final class MainMapaGui extends javax.swing.JPanel implements Serializabl
      * queue. This is NOT the tab-switch case that made the hex-range border use SHOWING_CHANGED -
      * removeNotify does not fire for a tab switch, which is exactly right here: the timer should
      * survive a tab switch (the isShowing() check inside it already skips the repaint) and die only on
-     * real removal.
+     * real removal. addNotify resumes it when the same report panel returns from an alternate renderer.
      */
     @Override
     public void removeNotify() {
@@ -477,6 +479,8 @@ public final class MainMapaGui extends javax.swing.JPanel implements Serializabl
     private void addMovementTag(int x, int y, int custoMov, int limitMov, MovimentoExercito move, boolean cumulativeCounter) {
         //prepara tag, chamar depois do printMapaGeral, pois ele carrega todas as imagens.
         JLabel tagMovement = new JLabel(this.getMovementTagIcon(custoMov, limitMov, move, cumulativeCounter));
+        if (previewState != null) previewState.cost(x, y, cumulativeCounter ? counter : custoMov,
+                cumulativeCounter ? limitMov : null, cumulativeCounter);
         tagMovement.setOpaque(false);
         final Rectangle rectangle = new Rectangle((int) Math.round(x * zoom), (int) Math.round(y * zoom),
                 (int) Math.round(ImageManager.HEX_SIZE * zoom), (int) Math.round(ImageManager.HEX_SIZE * zoom));
@@ -491,6 +495,7 @@ public final class MainMapaGui extends javax.swing.JPanel implements Serializabl
     }
 
     public void clearMovementTags() {
+        if (previewState != null) previewState.clear();
         setDistanceRings(java.util.List.of());
         boolean had = !movTags.isEmpty();
         for (JLabel tag : movTags) {
@@ -641,11 +646,13 @@ public final class MainMapaGui extends javax.swing.JPanel implements Serializabl
 
     /** Thick border around the hexes the active order parameter may target; null clears it. */
     public void setRangeOutline(java.awt.Shape outline) {
+        if (previewState != null) previewState.range(outline);
         mapIcon.setRangeOutline(outline);
         this.mapaLabel.repaint();
     }
 
     public void setDistanceRings(java.util.List<gui.services.HexDistanceRings.Ring> rings) {
+        if (previewState != null) previewState.rings(rings);
         mapIcon.setDistanceRings(rings);
         this.mapaLabel.repaint();
     }
@@ -655,6 +662,13 @@ public final class MainMapaGui extends javax.swing.JPanel implements Serializabl
         this.mapaLabel.repaint();
     }
 
+    private control.services.map3d.MapViewState previewState;
+    /** Enabled only by the optional development companion; normal map behavior is unchanged. */
+    public control.services.map3d.MapViewState previewState() {
+        if (previewState == null) {previewState = new control.services.map3d.MapViewState();mapIcon.copyPlanningGeometry(previewState);}
+        return previewState;
+    }
+
     /**
      * The ground each queued scout order will uncover, and the ground more than one of them covers.
      * Pass empty lists to clear the overlay.
@@ -662,6 +676,7 @@ public final class MainMapaGui extends javax.swing.JPanel implements Serializabl
     public void setScoutOverlay(java.util.List<java.awt.Shape> mine, java.util.List<java.awt.Shape> ally,
             java.util.List<java.awt.Shape> overlap) {
         mapIcon.setScoutOverlay(mine, ally, overlap);
+        if(previewState!=null){previewState.graphic("scout-own",mine);previewState.graphic("scout-ally",ally);previewState.graphic("scout-overlap",overlap);}
         this.mapaLabel.repaint();
         scoutsPresent = (mine != null && !mine.isEmpty()) || (ally != null && !ally.isEmpty());
         syncOverlayAnimation();
@@ -672,6 +687,7 @@ public final class MainMapaGui extends javax.swing.JPanel implements Serializabl
      */
     public void setThreatOverlay(java.awt.Shape soon, java.awt.Shape later) {
         mapIcon.setThreatOverlay(soon, later);
+        if(previewState!=null)previewState.graphic("threat",soon==null?java.util.List.of():java.util.List.of(soon));
         this.mapaLabel.repaint();
     }
 
@@ -681,6 +697,7 @@ public final class MainMapaGui extends javax.swing.JPanel implements Serializabl
      */
     public void setConvergeOverlay(java.util.List<java.awt.Shape> paths) {
         mapIcon.setConvergeOverlay(paths);
+        if(previewState!=null)previewState.graphic("converge",gui.services.ScaledMapIcon.convergenceMarkers(paths==null?java.util.List.of():paths));
         this.mapaLabel.repaint();
         convergePresent = (paths != null && !paths.isEmpty());
         syncOverlayAnimation();

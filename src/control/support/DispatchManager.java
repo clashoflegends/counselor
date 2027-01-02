@@ -61,6 +61,7 @@ public class DispatchManager implements Serializable {
     public static final int SHARED_ORDERS_REFRESH = 21;
     public static final int HINT_PREFERENCES_CHANGED = 22;
     public static final int HINT_LOADING_PREFERENCE_COMMITTED = 23;
+    public static final int MAP_VIEW_PREFERENCE_CHANGED = 24;
 
     private DispatchManager() {
     }

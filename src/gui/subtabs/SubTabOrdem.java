@@ -495,6 +495,7 @@ public class SubTabOrdem extends TabBase implements IPopupTabGui, Serializable {
     }
 
     public void setActor(ActorInterface actor) {
+        control.services.map3d.MapInputContext.changed();
         this.actor = actor;
     }
 
@@ -548,6 +549,7 @@ public class SubTabOrdem extends TabBase implements IPopupTabGui, Serializable {
     }
 
     public void setOrdemParametrosQuadro(GenericoComboObject itemSelecionado) {
+        control.services.map3d.MapInputContext.changed();
         //esconde todo mundo
         doParametrosHideAll();
         try {
@@ -658,6 +660,7 @@ public class SubTabOrdem extends TabBase implements IPopupTabGui, Serializable {
     }
 
     public void setOrdemParametrosMagia(GenericoComboObject magiaSelecionada) {
+        control.services.map3d.MapInputContext.changed();
         int nn = 1;
         GroupLayout parLayout = (GroupLayout) jpOrdens.getLayout();
         //ajusta os labels
@@ -894,11 +897,35 @@ public class SubTabOrdem extends TabBase implements IPopupTabGui, Serializable {
             setOrdemParametrosQuadro((GenericoComboObject) model.getSelectedItem());
         }
 
-        this.cbOrdem.requestFocusInWindow();
+        // Table mouse processing can reclaim focus after its selection listeners return.
+        // Finish that event first, and discard requests for an actor/slot since replaced.
+        final ActorInterface focusActor = getActor();
+        final long focusContext = control.services.map3d.MapInputContext.revision();
+        final Component focusOwner = java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
+        javax.swing.SwingUtilities.invokeLater(() -> {
+            Component currentFocus = java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
+            boolean tableSelection = currentFocus instanceof JTable && parentTab instanceof Component parent
+                    && javax.swing.SwingUtilities.isDescendingFrom(currentFocus, parent);
+            if (getActor() == focusActor && cbOrdem.getModel() == model
+                    && focusContext == control.services.map3d.MapInputContext.revision()
+                    && cbOrdem.isEnabled() && cbOrdem.isShowing()
+                    && (currentFocus == focusOwner || currentFocus == cbOrdem || tableSelection)) {
+                cbOrdem.requestFocusInWindow();
+            }
+        });
     }
 
     public JTable getOrdemLista() {
         return jtListaOrdens;
+    }
+
+    /** Repaint the existing draft; do not reload its actor, slot, controls or saved order. */
+    public void restoreMapAnnotations() {
+        for (Component parameter : parametrosCombos) {
+            if (!parameter.isVisible()) continue;
+            if (parameter instanceof ArmyMovementEditorBase army) army.doMovementTagsRepaint();
+            else if (parameter instanceof SubTabDirecao character) character.doMovementTagsRepaint();
+        }
     }
 
     /** The shared-orders browser must not grant editing through merged nation membership. */

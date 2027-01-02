@@ -415,6 +415,7 @@ public class OrdemControler extends ControlBase implements Serializable, ActionL
             int rowIndex = lsm.getAnchorSelectionIndex();
             //convete o index da table para o index do model
             this.indexModelOrdem = table.convertRowIndexToModel(rowIndex);
+            control.services.map3d.MapInputContext.changed();
             getTabGui().doMudaOrdem(this.indexModelOrdem);
             //segue daki
             //agora pega a ordem e carrega o quadro de ordens.

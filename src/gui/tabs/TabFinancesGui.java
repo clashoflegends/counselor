@@ -262,7 +262,7 @@ public class TabFinancesGui extends TabBase implements Serializable {
     public void doMudaNacao(Nacao nacao) {
         this.nacaoSelecionada = nacao;
         try {
-            getMapaControler().printTag(nacaoFacade.getLocal(nacao));
+            showMapTag(nacaoFacade.getLocal(nacao));
         } catch (NullPointerException ex) {
             this.doTagHide();
         }

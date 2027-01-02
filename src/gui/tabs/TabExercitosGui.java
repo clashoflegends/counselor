@@ -329,8 +329,9 @@ public class TabExercitosGui extends TabBase implements Serializable {
 
     public void doMudaExercito(Exercito exercito) {
         try {
-            getMapaControler().printTag(exercito.getLocal());
-            if (SettingsManager.getInstance().getConfig("ShowArmyMovPath", "1").equals("1")) {
+            showMapTag(exercito.getLocal());
+            if (isMapTabActive() && exercito.getLocal() == getMapaControler().getLocal()
+                    && SettingsManager.getInstance().getConfig("ShowArmyMovPath", "1").equals("1")) {
                 getMapaControler().printTagArmyRange(exercito);
             }
         } catch (NullPointerException ex) {
@@ -338,6 +339,18 @@ public class TabExercitosGui extends TabBase implements Serializable {
         }
         setPelotaoModel(exercitoControl.getPelotaoTableModel(exercito));
         this.listaDetalhes.setText(ExercitoConverter.getDisplayDetalhes(exercito));
+    }
+
+    @Override public void reassertMapTag() {
+        super.reassertMapTag();
+        int row = jtMainLista.getSelectedRow();
+        if (!isMapTabActive() || row < 0 || exercitoControl == null) return;
+        Object actor = actorAt(exercitoControl.getListaExibida(), jtMainLista.convertRowIndexToModel(row));
+        if (actor instanceof Exercito army && army.getLocal() == getMapaControler().getLocal()
+                && SettingsManager.getInstance().getConfig("ShowArmyMovPath", "1").equals("1")) {
+            getMapaControler().remMovementTag();
+            getMapaControler().printTagArmyRange(army);
+        }
     }
 
     @Override

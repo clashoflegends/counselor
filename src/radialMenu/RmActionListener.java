@@ -104,6 +104,11 @@ public class RmActionListener extends ControlBase implements Serializable, Mouse
     public void mouseExited(MouseEvent e) {
     }
 
+    public void activateMapAction(RadialButton button) {
+        if (!(button.getRadialAction() instanceof MapMenuRadialActions)) throw new IllegalArgumentException("Map action required");
+        actionPerformed(button);
+    }
+
     private void actionPerformed(RadialButton rb) {
         if (rb.hasSubMenu()) {
             //mouse entered

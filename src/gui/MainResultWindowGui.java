@@ -43,6 +43,7 @@ public class MainResultWindowGui extends javax.swing.JPanel implements Serializa
     private final WorldControler wc = new WorldControler(this);
     private TabPersonagensGui tabPersonagem;
     private MainDadosGui dadosGui; // held so quick search can index + select across the data tabs
+    boolean isCurrentDataPane(MainDadosGui pane) { return dadosGui == pane; }
     private JLabelGradient jlActionCounter;
     private javax.swing.JButton jbRecent; // recent-files dropdown, built in code (not the .form)
     private javax.swing.JButton jbFind;   // quick-search entry point, built in code (not the .form)
@@ -52,6 +53,33 @@ public class MainResultWindowGui extends javax.swing.JPanel implements Serializa
     private boolean cityDevelopmentControlsLoading;
     private gui.accessories.DidYouKnowDialog hintsDialog;
     private gui.accessories.DidYouKnowDialog whatsNewDialog;
+    private java.awt.Component mapFallback;
+    private java.awt.Component alternateMapRenderer;
+
+    /** Experimental renderer content in the existing designer-owned map slot; EDT only. */
+    public void setMapRenderer(java.awt.Component renderer) {
+        if (!javax.swing.SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT required");
+        if (alternateMapRenderer == renderer) return;
+        if (alternateMapRenderer == null) mapFallback = splitMainPanel.getRightComponent();
+        if (renderer != null && (renderer.getWidth() <= 0 || renderer.getHeight() <= 0)) {
+            // Give a heavyweight native renderer its real initial viewport before addNotify
+            // can create its browser. Hidden/early layouts must not create a tiny native view.
+            java.awt.Dimension size = splitMainPanel.getRightComponent().getSize();
+            if (size.width > 0 && size.height > 0) {
+                renderer.setSize(size);
+                if (renderer instanceof java.awt.Container container) container.doLayout();
+            }
+        }
+        alternateMapRenderer = renderer;
+        int divider = splitMainPanel.getDividerLocation();
+        splitMainPanel.setRightComponent(renderer == null ? mapFallback : renderer);
+        splitMainPanel.setDividerLocation(divider);
+        revalidate(); repaint();
+    }
+    public void removeMapRenderer(java.awt.Component expected) {
+        if (!javax.swing.SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT required");
+        if (alternateMapRenderer == expected) setMapRenderer(null);
+    }
 
     private final SettingsManager settingsManager;
 
@@ -977,7 +1005,8 @@ public class MainResultWindowGui extends javax.swing.JPanel implements Serializa
         MainMapaGui mapaGui = new MainMapaGui();
         resetCityDevelopmentControls();
         //Monta área do mapa
-        this.splitMainPanel.setRightComponent(mapaGui);
+        mapFallback = mapaGui;
+        this.splitMainPanel.setRightComponent(alternateMapRenderer == null ? mapaGui : alternateMapRenderer);
         // Monta tabbed panel para dados
         this.dadosGui = new MainDadosGui();
         this.splitMainPanel.setLeftComponent(this.dadosGui);
@@ -1302,7 +1331,8 @@ public class MainResultWindowGui extends javax.swing.JPanel implements Serializa
 
     private void recolorSubmit(java.awt.Color c) {
         if (jbSend != null) {
-            jbSend.setIcon(gui.services.SvgIcon.colored("cloud-upload", TOOLBAR_ICON_SIZE, c));
+            if (gui.services.SvgIcon.recolor(jbSend.getIcon(), c)) jbSend.repaint();
+            else jbSend.setIcon(gui.services.SvgIcon.colored("cloud-upload", TOOLBAR_ICON_SIZE, c));
         }
     }
 

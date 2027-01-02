@@ -116,6 +116,19 @@ public class ScaledMapIcon implements Icon {
     // player is reading, and the region can be thousands of hexes.
     private Shape threatSoon = null;
     private Shape threatLater = null;
+    /** Initial immutable geometry capture for an optional view opened after the 2D overlays were built. */
+    public void copyPlanningGeometry(control.services.map3d.MapViewState target){
+        target.range(rangeOutline);target.rings(distanceRings);
+        target.graphic("scout-own",scoutMine);target.graphic("scout-ally",scoutAlly);target.graphic("scout-overlap",scoutOverlap);
+        target.graphic("converge",convergenceMarkers(convergePaths));target.graphic("threat",threatSoon==null?java.util.List.of():java.util.List.of(threatSoon));
+    }
+    /** A stable pose from the existing 2D sweep, using its same tail sampling and marker shape. */
+    public static List<Shape> convergenceMarkers(List<Shape> paths){
+        List<Shape> markers=new ArrayList<>();
+        for(Shape path:paths){double[] at=pointAlongTail(path,CONVERGE_SWEEP_END);
+            if(at!=null)markers.add(chevronAt(at[0],at[1],at[2],CONVERGE_MARKER_PX));}
+        return List.copyOf(markers);
+    }
     private double zoom = 1.0;
 
     public void setBase(Image base) {

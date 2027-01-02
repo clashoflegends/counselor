@@ -13,3 +13,4 @@ properties.config
 /jpackage/win-resources/CounselorPreserveData.dll
 /jpackage/win-resources/CounselorPreserveData.lib
 /jpackage/win-resources/CounselorPreserveData.exp
+/jpackage/__pycache__/

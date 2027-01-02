@@ -318,7 +318,7 @@ public class TabCidadesGui extends TabBase implements Serializable, IAcaoGui {
 
     private void doPrintTag(Cidade cidade) {
         try {
-            getMapaControler().printTag(cidade.getLocal());
+            showMapTag(cidade.getLocal());
         } catch (NullPointerException ex) {
             this.doTagHide();
         }

@@ -43,6 +43,8 @@ public class MainSettingsGui extends JPanel {
         this.settingsManager = SettingsManager.getInstance();
         settingsControler = new SettingsControler(this);
         initComponents();
+        control.services.map3d.OptionalMap3D.bind(mapTilesComboBox);
+        control.services.map3d.Map3DRuntimeActions.bind(this, map3DRuntimeButton, map3DRuntimeStatusLabel);
         jCheckBox1.setText(gui.services.HintText.text("showOnLoad"));
         jCheckBox1.setActionCommand("showLoadingHints");
         refreshHintPreference();
@@ -261,6 +263,8 @@ public class MainSettingsGui extends JPanel {
         barbarianColorButton = new javax.swing.JButton();
         unknownColorButton = new javax.swing.JButton();
         rangeColorButton = new javax.swing.JButton();
+        map3DRuntimeButton = new javax.swing.JButton();
+        map3DRuntimeStatusLabel = new javax.swing.JLabel();
 
         java.util.ResourceBundle bundle = java.util.ResourceBundle.getBundle("labels"); // NOI18N
         gamePanel.setBorder(javax.swing.BorderFactory.createTitledBorder(bundle.getString("SETTINGS.TITLE.GAME"))); // NOI18N
@@ -754,7 +758,7 @@ public class MainSettingsGui extends JPanel {
         armyPathComboBox.setSelectedIndex(getArmyPathIndexSelected());
         armyPathComboBox.setActionCommand("armyPath");
 
-        mapTilesComboBox.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "2a", "2b", "2d", "3d", "flat", "A1" }));
+        mapTilesComboBox.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "2a", "2b", "2d", "3d", "flat", "A1", "3D view (experimental)" }));
         mapTilesComboBox.setSelectedItem(settingsManager.getConfig("MapTiles"));
         mapTilesComboBox.setActionCommand("mapTiles");
 
@@ -779,6 +783,10 @@ public class MainSettingsGui extends JPanel {
         rangeColorButton.setText(bundle.getString("SETTINGS.MAP.COLORHEXRANGE")); // NOI18N
         rangeColorButton.setActionCommand("RangeColorButton");
 
+        map3DRuntimeButton.setText("jButton1");
+
+        map3DRuntimeStatusLabel.setText("jLabel1");
+
         javax.swing.GroupLayout mapPanelLayout = new javax.swing.GroupLayout(mapPanel);
         mapPanel.setLayout(mapPanelLayout);
         mapPanelLayout.setHorizontalGroup(
@@ -786,26 +794,28 @@ public class MainSettingsGui extends JPanel {
             .addGroup(mapPanelLayout.createSequentialGroup()
                 .addContainerGap()
                 .addGroup(mapPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(hexTagFrameCheckBox)
-                    .addGroup(mapPanelLayout.createSequentialGroup()
-                        .addGroup(mapPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(armyPathLabel)
-                            .addComponent(hexTagStyleLabel)
-                            .addComponent(mapTilesLabel)
-                            .addComponent(pcPathLabel))
-                        .addGap(18, 18, 18)
-                        .addGroup(mapPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(pcPathComboBox, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(mapTilesComboBox, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(hexTagStyleComboBox, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(armyPathComboBox, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
                     .addGroup(mapPanelLayout.createSequentialGroup()
                         .addComponent(mountainColorButton)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addComponent(barbarianColorButton)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addComponent(unknownColorButton))
-                    .addComponent(rangeColorButton))
+                    .addComponent(rangeColorButton)
+                    .addGroup(mapPanelLayout.createSequentialGroup()
+                        .addGroup(mapPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                            .addComponent(armyPathLabel, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                            .addComponent(hexTagStyleLabel)
+                            .addComponent(mapTilesLabel)
+                            .addComponent(pcPathLabel)
+                            .addComponent(hexTagFrameCheckBox)
+                            .addComponent(map3DRuntimeStatusLabel, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                        .addGap(18, 18, 18)
+                        .addGroup(mapPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                            .addComponent(pcPathComboBox, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(mapTilesComboBox, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                            .addComponent(hexTagStyleComboBox, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(armyPathComboBox, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(map3DRuntimeButton, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))))
                 .addGap(207, 207, 207))
         );
         mapPanelLayout.setVerticalGroup(
@@ -820,6 +830,10 @@ public class MainSettingsGui extends JPanel {
                     .addComponent(hexTagStyleLabel)
                     .addComponent(hexTagStyleComboBox, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addGroup(mapPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(map3DRuntimeButton)
+                    .addComponent(map3DRuntimeStatusLabel))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(hexTagFrameCheckBox)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                 .addGroup(mapPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
@@ -836,7 +850,7 @@ public class MainSettingsGui extends JPanel {
                     .addComponent(unknownColorButton))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(rangeColorButton)
-                .addGap(100, 100, 100))
+                .addGap(70, 70, 70))
         );
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
@@ -916,6 +930,8 @@ public class MainSettingsGui extends JPanel {
     private javax.swing.JLabel languageLabel;
     private javax.swing.JLabel loadDirLabel;
     private javax.swing.JTextField loadDirTextField;
+    private javax.swing.JButton map3DRuntimeButton;
+    private javax.swing.JLabel map3DRuntimeStatusLabel;
     private javax.swing.JPanel mapPanel;
     private javax.swing.JComboBox mapTilesComboBox;
     private javax.swing.JLabel mapTilesLabel;

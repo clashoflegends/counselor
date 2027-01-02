@@ -82,6 +82,15 @@ jobs:
           [ -n "$BUILD" ] || { echo "BUILD not found in built JAR"; exit 1; }
           echo "APP_VERSION=2.1.${BUILD}" >> "$GITHUB_ENV"
 
+      - name: Prepare bundled3D installer input (Windows / macOS)
+        if: runner.os == 'Windows' || runner.os == 'macOS'
+        shell: bash
+        run: python jpackage/prepare_map3d.py --input dist --output build/jpackage-input
+
+      - name: Verify packaging helpers
+        shell: bash
+        run: python -B -m unittest discover -s jpackage -p 'test_*map3d*.py'
+
       - name: Package portable ZIP (Linux only — platform-independent)
         if: runner.os == 'Linux'
         shell: bash
@@ -170,7 +179,7 @@ jobs:
           # absolute resource path (WiX links from a temp config dir; pwd -W gives a Windows-style path).
           sed -i "s|@RESDIR@|$(pwd -W)/jpackage/win-resources|g" jpackage/win-resources/main.wxs jpackage/win-resources/PreserveUserData.wxi
           jpackage \
-            --input dist \
+            --input build/jpackage-input \
             --dest installer \
             --name Counselor \
             --main-jar PbmCounselor.jar \
@@ -179,7 +188,7 @@ jobs:
             --java-options "-Dclash.distro=msi" \
             --app-version "$APP_VERSION" \
             --vendor "Clash of Legends" \
-            --add-modules java.desktop,java.sql,java.xml,java.naming,java.logging,java.management,jdk.unsupported,jdk.crypto.ec \
+            --add-modules java.desktop,java.sql,java.xml,java.naming,java.logging,java.management,jdk.unsupported,jdk.crypto.ec,jdk.httpserver \
             --java-options '-splash:$APPDIR/teaser_whs01.png' \
             --java-options -Xmx2048M \
             --java-options "-Dsun.java2d.d3d=false" \
@@ -198,7 +207,7 @@ jobs:
       - name: Verify Windows installer flow
         if: runner.os == 'Windows'
         shell: pwsh
-        run: ./jpackage/verify-windows-installer.ps1 -Msi "installer/Counselor-$env:APP_VERSION.msi"
+        run: ./jpackage/verify-windows-installer.ps1 -Msi "installer/Counselor-$env:APP_VERSION.msi" -RequireBundled3D
 
       - name: Smoke test Windows installs and upgrades
         if: runner.os == 'Windows'
@@ -207,7 +216,7 @@ jobs:
           # Fixed pre-quick-install release: tests migration of existing players' custom folders.
           $baseline = Join-Path $env:RUNNER_TEMP 'Counselor-2.1.952.msi'
           Invoke-WebRequest 'https://github.com/clashoflegends/counselor/releases/download/v2.1.952/Counselor-2.1.952.msi' -OutFile $baseline
-          ./jpackage/verify-windows-installer.ps1 -Msi "installer/Counselor-$env:APP_VERSION.msi" -BaselineMsi $baseline
+          ./jpackage/verify-windows-installer.ps1 -Msi "installer/Counselor-$env:APP_VERSION.msi" -BaselineMsi $baseline -RequireBundled3D
           ./jpackage/smoke-windows-installer.ps1 -Msi "installer/Counselor-$env:APP_VERSION.msi" -BaselineMsi $baseline
 
       - name: Upload Windows install smoke logs
@@ -225,7 +234,7 @@ jobs:
         run: |
           mkdir -p appimage
           jpackage \
-            --input dist \
+            --input build/jpackage-input \
             --dest appimage \
             --name Counselor \
             --main-jar PbmCounselor.jar \
@@ -234,7 +243,7 @@ jobs:
             --java-options "-Dclash.distro=windows-portable" \
             --app-version "$APP_VERSION" \
             --vendor "Clash of Legends" \
-            --add-modules java.desktop,java.sql,java.xml,java.naming,java.logging,java.management,jdk.unsupported,jdk.crypto.ec \
+            --add-modules java.desktop,java.sql,java.xml,java.naming,java.logging,java.management,jdk.unsupported,jdk.crypto.ec,jdk.httpserver \
             --java-options '-splash:$APPDIR/teaser_whs01.png' \
             --java-options -Xmx2048M \
             --java-options "-Dsun.java2d.d3d=false" \
@@ -264,13 +273,27 @@ jobs:
         shell: pwsh
         run: Compress-Archive -Path appimage/Counselor -DestinationPath "installer/Counselor-windows-portable-$env:APP_VERSION.zip"
 
+      - name: Verify bundled3D app-image (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: python jpackage/verify_map3d_image.py --image appimage/Counselor
+
       - name: Run jpackage (macOS / Linux)
         if: runner.os != 'Windows'
         shell: bash
         run: |
           mkdir -p installer
+          MAC_3D_OPTIONS=()
+          PACKAGE_INPUT=dist
+          if [ "${{ runner.os }}" = "macOS" ]; then
+            PACKAGE_INPUT=build/jpackage-input
+            MAC_3D_OPTIONS=(--java-options "--add-opens=java.desktop/sun.awt=ALL-UNNAMED"
+              --java-options "--add-opens=java.desktop/sun.lwawt=ALL-UNNAMED"
+              --java-options "--add-opens=java.desktop/sun.lwawt.macosx=ALL-UNNAMED")
+          fi
           jpackage \
-            --input dist \
+            "${MAC_3D_OPTIONS[@]}" \
+            --input "$PACKAGE_INPUT" \
             --dest installer \
             --name Counselor \
             --main-jar PbmCounselor.jar \
@@ -279,7 +302,7 @@ jobs:
             --java-options "-Dclash.distro=${{ matrix.pkg-type }}" \
             --app-version "$APP_VERSION" \
             --vendor "Clash of Legends" \
-            --add-modules java.desktop,java.sql,java.xml,java.naming,java.logging,java.management,jdk.unsupported,jdk.crypto.ec \
+            --add-modules java.desktop,java.sql,java.xml,java.naming,java.logging,java.management,jdk.unsupported,jdk.crypto.ec,jdk.httpserver \
             --java-options '-splash:$APPDIR/teaser_whs01.png' \
             --java-options -Xmx2048M \
             --java-options "--add-opens=java.base/java.util=ALL-UNNAMED" \
@@ -289,6 +312,11 @@ jobs:
             --java-options "--add-opens=java.base/java.util.concurrent=ALL-UNNAMED" \
             --icon icon/icon.${{ matrix.icon-ext }} \
             --file-associations jpackage/file-associations.properties
+
+      - name: Verify bundled3D DMG (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: python3 jpackage/verify_map3d_image.py --dmg "installer/Counselor-${APP_VERSION}.dmg"
 
       - name: Label macOS DMG by architecture
         if: runner.os == 'macOS'

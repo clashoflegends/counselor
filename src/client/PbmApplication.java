@@ -185,6 +185,7 @@ public class PbmApplication extends Application implements Serializable {
             mainWin.applyWindowTitle();
         }
         setListeners(frame);
+        control.services.map3d.OptionalMap3D.startConfigured();
         final long tShown = System.currentTimeMillis();
         // Expose cold-start time for upload telemetry (player_stats.vl_startup_ms).
         SysApoio.setStartupTimeMs(tShown - client.Main.launchMs);

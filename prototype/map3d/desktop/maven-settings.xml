@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Explicitly scoped by Setup-Desktop.ps1; never installed as a user's Maven settings. -->
+<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0">
+  <mirrors><mirror><id>official-central</id><mirrorOf>central</mirrorOf>
+    <url>https://repo1.maven.org/maven2</url>
+  </mirror></mirrors>
+</settings>

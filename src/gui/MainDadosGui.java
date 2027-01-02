@@ -97,6 +97,12 @@ public class MainDadosGui extends javax.swing.JPanel implements Serializable {
             int sel = jTabbedPane1.getSelectedIndex();
             if (sel >= 0) {
                 SettingsManager.getInstance().setConfig("LastDataTab", jTabbedPane1.getTitleAt(sel));
+                Component selected = jTabbedPane1.getSelectedComponent();
+                SwingUtilities.invokeLater(() -> {
+                    if (isCurrentDataPane() && jTabbedPane1.getSelectedComponent() == selected && selected instanceof TabBase tab) {
+                        tab.reassertMapTag();
+                    }
+                });
             }
         });
     }
@@ -119,11 +125,17 @@ public class MainDadosGui extends javax.swing.JPanel implements Serializable {
         }
         retagged = true;
         SwingUtilities.invokeLater(() -> {
+            if (!isCurrentDataPane()) return;
             final Component selected = jTabbedPane1.getSelectedComponent();
             if (selected instanceof TabBase) {
                 ((TabBase) selected).retagSelectedRow();
             }
         });
+    }
+
+    boolean isCurrentDataPane() {
+        Component owner = SwingUtilities.getAncestorOfClass(MainResultWindowGui.class, this);
+        return owner instanceof MainResultWindowGui main && main.isCurrentDataPane(this);
     }
 
     //** Adiciona uma Tab ao painel principal de exibição */

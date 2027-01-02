@@ -45,7 +45,8 @@ public class LocalTableCellRenderer extends DefaultTableCellRenderer implements 
             c.setBackground(table.getBackground());
             c.setForeground(table.getForeground());
         }
-        final boolean highlight = mapaControler.getLocal() == value || localFacade.getCoordenadas(mapaControler.getLocal()).equals(value);
+        final boolean highlight = mapaControler.getLocal() != null && (mapaControler.getLocal() == value
+                || localFacade.getCoordenadas(mapaControler.getLocal()).equals(value));
         if (highlight) {
             c.setBackground(new Color(128, 128, 255));
             c.setForeground(Color.WHITE);

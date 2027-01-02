@@ -42,8 +42,26 @@ public class SettingsControler extends ControlBase implements Serializable, Acti
     private final MainSettingsGui settingsGui;
     private gui.services.Feedback.Progress progressMonitor;
     private final gui.services.SettingsEditSession edits = new gui.services.SettingsEditSession();
+    private boolean original3d = control.services.map3d.OptionalMap3D.active()
+            || "1".equals(SettingsManager.getInstance().getConfig(control.services.map3d.OptionalMap3D.CONFIG,"0"));
+    private long lastMapViewEdit = -1;
 
-    public void cancelEdits() { edits.cancel(); gui.services.HintUiEvents.preferencesChanged(); }
+    public void cancelEdits() {
+        boolean restoreView=lastMapViewEdit>=0&&lastMapViewEdit==control.services.map3d.OptionalMap3D.revision();
+        edits.cancel();
+        if(restoreView){
+            control.services.map3d.OptionalMap3D.setEnabled(original3d);
+            var map=control.facade.WorldFacadeCounselor.getInstance().getMapaControler();
+            if(map!=null&&map.getTabGui()!=null)map.receiveDispatch(DispatchManager.LOCAL_MAP_REDRAW_RELOAD_TILES);
+        }
+        gui.services.HintUiEvents.preferencesChanged();
+    }
+    @Override public void receiveDispatch(int message,java.awt.Component source) {
+        if(message==DispatchManager.MAP_VIEW_PREFERENCE_CHANGED&&source!=settingsGui){
+            edits.acceptExternalChange(control.services.map3d.OptionalMap3D.CONFIG);edits.acceptExternalChange("MapTiles");lastMapViewEdit=-1;
+            original3d="1".equals(SettingsManager.getInstance().getConfig(control.services.map3d.OptionalMap3D.CONFIG,"0"));
+        }
+    }
     public void acceptExternalHintPreference() { edits.acceptExternalChange(control.services.hints.HintHistory.SHOW_ON_LOAD); }
     private void setConfig(String key, String value) {
         edits.edit(() -> SettingsManager.getInstance().setConfig(key, value));
@@ -55,6 +73,7 @@ public class SettingsControler extends ControlBase implements Serializable, Acti
     private static final BundleManager labels = SettingsManager.getInstance().getBundleManager();
 
     public SettingsControler(MainSettingsGui jpanel) {
+        registerDispatchManagerForMsg(DispatchManager.MAP_VIEW_PREFERENCE_CHANGED);
         this.settingsGui = jpanel;
     }
 
@@ -289,6 +308,15 @@ public class SettingsControler extends ControlBase implements Serializable, Acti
             case "mapTiles": {
                 JComboBox mapTiles = (JComboBox) e.getSource();
                 String value = (String) mapTiles.getSelectedItem();
+                boolean native3d=control.services.map3d.OptionalMap3D.isStyle(value);
+                if(native3d&&!control.services.map3d.OptionalMap3D.supported()){
+                    mapTiles.setSelectedItem(SettingsManager.getInstance().getConfig("MapTiles","2a"));break;
+                }
+                setConfig(control.services.map3d.OptionalMap3D.CONFIG,native3d?"1":"0");
+                control.services.map3d.OptionalMap3D.setEnabled(native3d);
+                lastMapViewEdit=control.services.map3d.OptionalMap3D.revision();
+                getDispatchManager().sendDispatchForMsg(DispatchManager.MAP_VIEW_PREFERENCE_CHANGED,settingsGui);
+                if(native3d)break;
                 setConfig("MapTiles", value);
                 DispatchManager.getInstance().sendDispatchForMsg(DispatchManager.LOCAL_MAP_REDRAW_RELOAD_TILES);
                 break;

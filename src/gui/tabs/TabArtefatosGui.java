@@ -258,7 +258,7 @@ public class TabArtefatosGui extends TabBase implements Serializable {
 
     public void doMudaArtefato(Artefato artefato) {
         try {
-            getMapaControler().printTag(artefato.getLocal());
+            showMapTag(artefato.getLocal());
             setAreaText(artefato);
         } catch (NullPointerException ex) {
             setAreaText();

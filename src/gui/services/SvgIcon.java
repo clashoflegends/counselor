@@ -32,4 +32,11 @@ public final class SvgIcon {
         icon.setColorFilter(new FlatSVGIcon.ColorFilter(c -> color));
         return icon;
     }
+
+    /** Keep an already loaded SVG when only its status tint changes. */
+    public static boolean recolor(Icon icon, java.awt.Color color) {
+        if (!(icon instanceof FlatSVGIcon svg) || !svg.hasFound()) return false;
+        svg.setColorFilter(new FlatSVGIcon.ColorFilter(c -> color));
+        return true;
+    }
 }

@@ -96,6 +96,9 @@ public class MapaControler extends ControlBase implements Serializable, ItemList
     private MapMenuManager mapMenuManager;
     private DialogHexView hexView;
     private Jogador jogadorAtivo;
+    private long interactionRevision;
+    private Object previewPicker;
+    public long getInteractionRevision() { return interactionRevision; }
 
     public MapaControler(JPanel form) {
         initialize(form);
@@ -406,10 +409,18 @@ public class MapaControler extends ControlBase implements Serializable, ItemList
      * Define posicao para a tag de localizacao no mapa. (Hex duplo e vermelho...)
      */
     public void printTag(Local local) {
-        hideRadialMenu();
+        if (local != null && listFactory.listLocais().get(local.getCodigo()) != local) return;
         this.getTabGui().clearMovementTags();
+        focusTag(local);
+    }
+
+    /** Reassert a tab's selected hex without erasing its unsaved movement annotations. */
+    public void focusTag(Local local) {
+        if (local != null && listFactory.listLocais().get(local.getCodigo()) != local) return;
+        hideRadialMenu();
         if (local == null) {
             this.getTabGui().hidefocusTag();
+            updateLocal(null);
         } else {
             int[] pos = mapaManager.doCoordToPosition(local);
             this.getTabGui().setFocusTag(pos[0], pos[1]);
@@ -424,7 +435,7 @@ public class MapaControler extends ControlBase implements Serializable, ItemList
     /** Map a click in the (zoomed) display space back to 1x map coords for hex lookup. Drag-to-scroll
      *  stays in display space and must NOT use this. */
     private Point scaleClick(Point p) {
-        double z = getTabGui().getZoom();
+        double z = getTabGui() == null ? 1.0 : getTabGui().getZoom();
         if (z == 1.0) {
             return p;
         }
@@ -508,16 +519,27 @@ public class MapaControler extends ControlBase implements Serializable, ItemList
     public void mouseClicked(MouseEvent event) {
         try {
             final Local local = mapaManager.doPositionToCoord(scaleClick(event.getPoint()));
-            if (cityPickCallback != null && SwingUtilities.isLeftMouseButton(event)) {
+            acceptMapClick(local, SwingUtilities.isRightMouseButton(event));
+        } catch (NullPointerException ex) {
+            System.out.println(event.getPoint() + " => null");
+        }
+    }
+
+    /** Shared semantic input for the existing map and optional views; pickers retain all validation. */
+    public void acceptMapClick(Local local, boolean rightClick) {
+            if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT required");
+            if (local == null || listFactory.listLocais().get(local.getCodigo()) != local) return;
+            if (cityPickCallback != null && !rightClick) {
                 //"pick city on map" mode: consume this left-click, hand the hex to the picker, disarm.
                 final Consumer<Local> cb = cityPickCallback;
                 cityPickCallback = null;
+                interactionRevision++;
                 cb.accept(local);
                 return;
             }
-            if (SwingUtilities.isRightMouseButton(event) && !SettingsManager.getInstance().isRadialMenu()) {
+            if (rightClick && !SettingsManager.getInstance().isRadialMenu()) {
                 showLocalInfo(local);
-            } else if (SwingUtilities.isRightMouseButton(event) && SettingsManager.getInstance().isRadialMenu()) {
+            } else if (rightClick && SettingsManager.getInstance().isRadialMenu()) {
                 showActiveRadialMenu(local);
             } else {
                 //volta o menu ao padrao
@@ -530,10 +552,6 @@ public class MapaControler extends ControlBase implements Serializable, ItemList
                 }
                 this.printTag(local);
             }
-//            System.out.println(event.getPoint() + " => " + local.getCoordenadas());
-        } catch (NullPointerException ex) {
-            System.out.println(event.getPoint() + " => null");
-        }
     }
 
     @Override
@@ -554,6 +572,7 @@ public class MapaControler extends ControlBase implements Serializable, ItemList
 
     /** Arm one-shot "pick a city on the map": the next left-click on the map calls back with the hex. */
     public void armCityPick(Consumer<Local> callback) {
+        interactionRevision++;
         this.cityPickCallback = callback;
     }
 
@@ -563,11 +582,13 @@ public class MapaControler extends ControlBase implements Serializable, ItemList
 
     /** Cancel an armed city pick (e.g. the picker's map toggle was switched off). */
     public void cancelCityPick() {
+        if(cityPickCallback!=null)interactionRevision++;
         this.cityPickCallback = null;
     }
 
     /** A closing accessory must not cancel a newer picker belonging to another window. */
     public void cancelCityPick(Consumer<Local> callback) {
+        if (cityPickCallback == callback) interactionRevision++;
         if (this.cityPickCallback == callback) {
             this.cityPickCallback = null;
         }
@@ -657,6 +678,7 @@ public class MapaControler extends ControlBase implements Serializable, ItemList
      * rebuilt on every actor/order click.
      */
     public void showRangeOutline(Object owner, Local origem, int range) {
+        if (previewPicker != owner) { previewPicker = owner; interactionRevision++; }
         if (origem == null || range <= 0 || range >= RANGE_UNBOUNDED || getTabGui() == null) {
             // an unbounded picker owns no border, so it must not take down somebody else's: an order
             // carrying both a bounded and an unbounded coordinate would otherwise blank the map
@@ -707,6 +729,7 @@ public class MapaControler extends ControlBase implements Serializable, ItemList
      * so the outgoing widget would wipe the border the incoming one just drew.
      */
     public void clearRangeOutline(Object owner) {
+        if (owner != null && owner == previewPicker) { previewPicker = null; interactionRevision++; }
         if (owner != null && owner == rangeOutlineOwner) {
             clearRangeOutline();
         }
@@ -714,6 +737,7 @@ public class MapaControler extends ControlBase implements Serializable, ItemList
 
     /** Remove the hex-range border (order/actor changed, picker gone, map cleared). */
     public void clearRangeOutline() {
+        previewPicker = null; interactionRevision++;
         rangeOutlineOwner = null;
         rangeOutlineOrigem = null;
         rangeOutlineRange = 0;
@@ -831,6 +855,11 @@ public class MapaControler extends ControlBase implements Serializable, ItemList
 
     private void doHexViewUpdate() {
         if (hexView == null) {
+            return;
+        }
+        if (getLocal() == null) {
+            hexView.setText("");
+            hexView.setTitle("");
             return;
         }
         final String title = String.format(labels.getString("LOCAL.TITLE"), getLocal().getCoordenadas());

@@ -6,6 +6,7 @@
 package gui.subtabs;
 
 import baseLib.GenericoComboBoxModel;
+import baseLib.GenericoComboObject;
 import baseLib.IBaseModel;
 import business.MovimentoPersonagem;
 import business.facade.LocalFacade;
@@ -234,6 +235,16 @@ public class SubTabCoordenadas extends TabBase implements Serializable {
         }
         GenericoComboBoxModel model = new GenericoComboBoxModel(lista.toArray(new MovimentoPersonagem[0]));
         return model;
+    }
+
+    /** Keep an out-of-range saved Map Area target visible without adding it to the legal choices. */
+    public void showSavedMapTarget(String coordinates) {
+        if (rangeOrigem == null || coordinates == null || coordinates.isBlank()) return;
+        Local target = WorldManager.getInstance().getLocais().get(coordinates);
+        if (target != null && localFacade.getDistancia(rangeOrigem, target) > range) {
+            MovimentoPersonagem movement = new MovimentoPersonagem(rangeOrigem, target, range, true);
+            jcLocais.getModel().setSelectedItem(new GenericoComboObject(movement));
+        }
     }
 
     public IBaseModel getCoordenadaSelected() {

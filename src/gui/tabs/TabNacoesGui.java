@@ -418,7 +418,7 @@ public class TabNacoesGui extends TabBase implements Serializable, IAcaoGui {
 
     public void doMudaNacao(Nacao nacao) {
         try {
-            getMapaControler().printTag(nacaoFacade.getLocal(nacao));
+            showMapTag(nacaoFacade.getLocal(nacao));
         } catch (NullPointerException ex) {
             this.doTagHide();
         }

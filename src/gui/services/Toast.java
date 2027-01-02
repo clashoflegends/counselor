@@ -136,6 +136,8 @@ public final class Toast {
      * that couldn't reach the system clipboard. Auto-dismisses like any toast.
      */
     public static void showError(final String message) {
+        ERROR_COUNT.set(ERROR_COUNT.get()+1);
+        ERROR_VERSION.incrementAndGet();
         Window w = KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow();
         if (w == null || !w.isShowing()) {
             for (Frame f : Frame.getFrames()) {
@@ -147,6 +149,11 @@ public final class Toast {
         }
         show(w, message, null, null, ERROR_BG);
     }
+    private static final ThreadLocal<Long> ERROR_COUNT = ThreadLocal.withInitial(() -> 0L);
+    private static final java.util.concurrent.atomic.AtomicLong ERROR_VERSION = new java.util.concurrent.atomic.AtomicLong();
+    /** Lets optional views acknowledge validation failure without exporting toast text or actor details. */
+    public static long errorCount() { return ERROR_COUNT.get(); }
+    public static long errorVersion() { return ERROR_VERSION.get(); }
 
     /**
      * As {@link #show(Window, String, Icon)} but the toast is clickable: clicking runs {@code onClick}

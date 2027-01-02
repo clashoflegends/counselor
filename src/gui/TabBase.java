@@ -43,6 +43,8 @@ public abstract class TabBase extends javax.swing.JRootPane implements Serializa
     private String keyFilterProperty;
     private ImageIcon icone;
     private MapaControler mapaControler;
+    private Local selectedMapLocation;
+    private boolean ownsMapSelection;
     private int filtroDefault = -9999;
     private JTextField mainSearchField;
 
@@ -135,10 +137,26 @@ public abstract class TabBase extends javax.swing.JRootPane implements Serializa
     }
 
     public void doTagHide() {
-        if (this.mapaControler == null) {
-            return; //a tab built without a map (tests, or a tab that never shows one) has no tag to hide
-        }
-        this.mapaControler.getTabGui().hidefocusTag();
+        showMapTag(null);
+    }
+
+    /** Remember this tab's row location independently of later clicks on the map. */
+    protected final void showMapTag(Local local) {
+        selectedMapLocation = local;
+        ownsMapSelection = true;
+        // Refreshes in a background tab must not move the active tab's map selection.
+        if (isMapTabActive() && mapaControler != null) mapaControler.printTag(local);
+    }
+
+    /** Restore only the tag; never clear/reselect the row or rebuild an unsaved order. */
+    public void reassertMapTag() {
+        if (ownsMapSelection && isMapTabActive() && mapaControler != null) mapaControler.focusTag(selectedMapLocation);
+    }
+
+    protected final boolean isMapTabActive() {
+        if (getParent() instanceof javax.swing.JTabbedPane tabs && tabs.getSelectedComponent() != this) return false;
+        java.awt.Container data = SwingUtilities.getAncestorOfClass(MainDadosGui.class, this);
+        return !(data instanceof MainDadosGui pane) || pane.isCurrentDataPane();
     }
 
     protected void doConfigTableColumns(JTable table) {
@@ -285,13 +303,18 @@ public abstract class TabBase extends javax.swing.JRootPane implements Serializa
         table.addMouseListener(new java.awt.event.MouseAdapter() {
             @Override
             public void mouseClicked(java.awt.event.MouseEvent e) {
-                if (e.getClickCount() != 2 || mapaControler == null) {
+                if (!SwingUtilities.isLeftMouseButton(e) || mapaControler == null) {
                     return;
                 }
                 int viewRow = table.rowAtPoint(e.getPoint());
                 if (viewRow < 0) {
                     return;
                 }
+                if (e.getClickCount() == 1 && ownsMapSelection && table == getMainLista()
+                        && viewRow == table.getSelectedRow() && mapaControler.getLocal() != selectedMapLocation) {
+                    reassertMapTag();
+                }
+                if (e.getClickCount() != 2) return;
                 int modelRow = table.convertRowIndexToModel(viewRow);
                 javax.swing.table.TableModel m = table.getModel();
                 for (int c = 0; c < m.getColumnCount(); c++) {

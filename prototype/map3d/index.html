@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Counselor · 3D map study</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="viewer.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+  <header>
+    <div class="brand"><img src="favicon.svg" alt=""><div><strong>Counselor</strong><span>3D map study</span></div></div>
+    <div class="mode">EXPERIMENTAL <span>Fixed angle · Read-only</span></div>
+    <nav aria-label="Map controls">
+      <button id="open">Open snapshot</button><input id="file" type="file" accept=".json,application/json" hidden>
+      <button id="overview">Overview</button><button id="focus" disabled>Focus selection</button>
+      <button id="return-2d" hidden title="Return to Counselor. F10 there reopens the 3D window.">2D Counselor</button>
+    </nav>
+  </header>
+  <div class="layer-bar" role="group" aria-label="Map layers">
+    <strong>Layers</strong>
+    <label><input id="layer-coordinates" type="checkbox" checked> Coordinates</label>
+    <label title="City and landmark names, capital stars and docks/port markers"><input id="layer-names" type="checkbox" checked> Place labels</label>
+    <label title="Nation colors around reported cities"><input id="layer-ownership" type="checkbox" checked> City ownership</label>
+    <label><input id="layer-forces" type="checkbox" checked> Forces <span class="force-key">● Army · ▲ Navy · ◇ Unknown</span></label>
+    <label title="Items, landmarks, characters, ships and recent events"><input id="layer-markers" type="checkbox" checked> Map markers</label>
+    <small>Labels adapt to zoom</small>
+  </div>
+  <div class="planning-bar" role="group" aria-label="Planning overlays">
+    <label title="Geometric distance from the selected hex"><input id="layer-ranges" type="checkbox"> Distance rings</label>
+    <label title="Own reported origin-to-destination displacement, not a terrain route"><input id="layer-travel" type="checkbox"> Reported travel</label>
+    <label><input id="layer-trails" type="checkbox"> Army trails</label>
+    <label>City development <select id="development-mode"><option value="off">Off</option><option value="major">Burgh / Metropolis</option><option value="all">Include Town-only</option></select></label>
+    <label title="Planning nation for empty hexes; existing cities retain their known owner's rules">Profile <select id="development-profile"><option>Standard Rules</option></select></label>
+    <select id="development-state" aria-label="City development state" disabled title="Explicit supported city boosts only; unresolved package choices are omitted."><option value="current">Current cities</option><option value="entered">Entered city boosts</option></select>
+    <label id="live-orders-label" hidden title="Entered routes, scout footprints, convergence and the enabled threat overlay"><input id="live-orders" type="checkbox" checked> Live map overlays</label>
+    <span id="range-note" role="status"></span>
+  </div>
+  <main id="viewport" aria-label="Interactive 3D hex map">
+    <div id="error" role="alert" hidden></div>
+    <section class="card selection" aria-live="polite">
+      <div class="eyebrow">SELECTED HEX</div><h1 id="coordinate">Explore the map</h1>
+      <p id="terrain">Loading map…</p><p id="city-info"></p><p id="detail"></p>
+      <p id="planning-info"></p>
+      <div id="force-summary" class="force-summary" hidden></div>
+      <div id="marker-summary" class="force-summary" hidden></div>
+      <div class="instructions">Drag to pan · Scroll to zoom · Click a hex</div>
+    </section>
+    <aside class="card status"><span class="dot"></span><span id="status">Preparing the landscape</span>
+      <small>Heights are decorative. This preview cannot edit orders.</small><small id="planning-key"></small><small id="live-status"></small></aside>
+  </main>
+  <script type="module" src="viewer.js"></script>
+</body>
+</html>

@@ -440,6 +440,9 @@ public class ComponentFactory implements Serializable {
                 final int range = 8;
                 SubTabCoordenadas jpTemp = new SubTabCoordenadas(vlDefaultId, getActor().getParameterOrigin(ordemSelecionada),
                         range, isAllSelected(), true, 0, this.getMapaControler());
+                if (ordemSelecionada != null && "970".equals(ordemSelecionada.getCodigo())) {
+                    jpTemp.showSavedMapTarget(vlDefaultId);
+                }
                 cNovo = jpTemp;
                 break;
             }
