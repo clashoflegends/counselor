@@ -43,6 +43,10 @@ class OptionalMap3DTest {
         }finally{OptionalMap3D.setEnabled(false);await(false);field.set(null,previous);}
     }
     @Test void cancelUsesTheLatestOtherSettingsWindowsViewAsItsBaseline() throws Exception {
+        OptionalMap3D.setEnabled(false);await(false);
+        var factory=OptionalMap3D.class.getDeclaredField("embeddedFactory");factory.setAccessible(true);var previous=factory.get(null);
+        factory.set(null,(java.util.concurrent.Callable<AutoCloseable>)()->()->{});
+        try {
         javax.swing.SwingUtilities.invokeAndWait(() -> {
             var settings=persistenceCommons.SettingsManager.getInstance();
             var facade=control.facade.WorldFacadeCounselor.getInstance();var map=facade.getMapaControler();
@@ -78,6 +82,7 @@ class OptionalMap3DTest {
                 try{dispatchField.set(null,priorDispatch);}catch(IllegalAccessException failure){throw new AssertionError(failure);}
             }
         });
+        } finally {OptionalMap3D.setEnabled(false);await(false);factory.set(null,previous);}
     }
     @Test void enableDisableAndRapidChangesReleaseTheOptionalLoader() throws Exception {
         var field=OptionalMap3D.class.getDeclaredField("embeddedFactory");field.setAccessible(true);var previous=field.get(null);
