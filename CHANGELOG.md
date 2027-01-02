@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Named Dragonbinder horns
+
+- At the end of movement, a carried named horn automatically drives away its matching dragon if the rider belongs to another nation, including an ally. No order is required and the bearer keeps the horn. Explicitly sounding the horn still works and consumes it as before.
+
 ### Experimental 3D map
 
 - Explore your turn in an optional 3D map with terrain, settlements, forces, landmarks and visible map markers. Select **3D view (experimental)** in Map Settings; the familiar 2D view remains available.
