@@ -18,7 +18,6 @@
 ### Map interaction
 
 - Dropping a results or orders file onto the 3D map opens the turn through the same flow as the 2D map.
-- The optional 3D runtime package is nearly half the size, with a duplicate build archive and the retired companion viewer removed. No Python installation is required to use Counselor.
 - 3D map clicks update matching location cells, Hex Info and map tools through the same selection event as 2D, without changing the selected character.
 - Switching data tabs or clicking an already-selected row restores that row's hex without reloading unsaved orders. Clearing the selection clears the tag and location highlights in both views.
 - The 3D selected hex has a stronger outline at every zoom level. Map routes stay behind the Selected Hex panel.
