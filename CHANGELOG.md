@@ -4,6 +4,10 @@
 
 - Transfer Troops (424) now lists only your nation's local commanders and the garrison. Review flags saved transfers to another nation as errors.
 
+### Dragon claims
+
+- In Dance of Dragons games, a new dragon rider claimed with a horn is announced to every nation as a rumor. Ordinary travel and hatching do not announce a claim.
+
 ## 01-JAN-2027 - v2.1.965
 
 ### Named Dragonbinder horns
