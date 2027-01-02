@@ -213,10 +213,29 @@ class ThreatReachTest {
         assertEquals(1, coverage.getSoonest(landing));
         assertEquals(2, coverage.getSoonest(beyond));
         landing.setRio("36");
+        assertEquals(2, f.run(fleet).getSoonest(beyond), "disconnected river edges require a new order");
+        landing.setRio("45");
         assertEquals(1, f.run(fleet).getSoonest(beyond));
         landing.setRio("");
         ship.getMovimentoTerreno().put(f.mountain, 17); // fixture's one-turn ceiling is 16
         assertEquals(0, f.run(fleet).getSoonest(landing), "an indivisible unaffordable step needs more than time");
+    }
+
+    @Test void freshNavalOrderAfterOrdinaryShoreNeedsNoLandingMarker() {
+        Fixture f = new Fixture(); f.locais.clear();
+        f.hex("1803", f.water);
+        Local shore = f.hex("1903", f.shore);
+        Local beyond = f.hex("2003", f.water);
+        TipoTropa ship = troop("ship", true, "", new Terreno[]{f.water, f.shore}, new int[]{1, 5});
+        Exercito fleet = f.army("Fleet", "1803", f.theirs, ship);
+        for (String river : List.of("", "4", "36", "45")) {
+            shore.setRio(river);
+            Coverage coverage = f.run(fleet);
+            assertEquals(1, coverage.getSoonest(shore));
+            assertEquals("45".equals(river) ? 1 : 2, coverage.getSoonest(beyond), river);
+        }
+        ship.getMovimentoTerreno().put(f.shore, 17);
+        assertEquals(0, f.run(fleet).getSoonest(beyond), "cannot pool two turns to pay one step");
     }
 
     @Test void landingForecastUsesOnlyPayableTurnBoundariesIncludingOrdinaryShore() {
@@ -302,11 +321,8 @@ class ThreatReachTest {
     /**
      * <b>A fleet one hex off a port threatens it NEXT turn, not the turn after.</b>
      *
-     * The landing rule in {@code ExercitoFacade.calculateArmyRangeHexes} (lines 704-707) overwrites
-     * the cost of stepping ashore with {@code max(1, limit - prevCost)}, so a landing total always
-     * EQUALS the limit, whatever the limit happens to be. Classifying one flood run at twice the
-     * budget by its cost therefore pushed every landing over the one-turn line, and every coastal
-     * city came back amber however close the fleet was parked. Two floods, one per turn, is the fix.
+     * The shore step must fit the first turn's allowance. Stopping after it does
+     * not postpone the arrival until the next turn.
      *
      * This is why {@link ThreatReachLiveWorldTest} cannot be the only check: the fixture turn file
      * holds one countable army and it is a land army, so no sea flood is ever compared against the
@@ -613,11 +629,7 @@ class ThreatReachTest {
     /**
      * The invasion: land this turn, march inland the next.
      *
-     * Two rules in the shared flood hid this. A landing spends every remaining point, so a landing
-     * hex always totals exactly the limit and nothing can follow it; and a land flood refuses to
-     * start on water, which is where the fleet is. So the two-turn band for a fleet was "sail twice
-     * as far, then land", never "land, then march", and a city a short march inland was marked
-     * nothing at all.
+     * A land search cannot start on water. It must start at a reachable landing site.
      */
     @Test
     void aFleetLandsThisTurnAndMarchesInlandTheNext() {

@@ -1,6 +1,7 @@
 package gui.services;
 
 import business.MovimentoExercito;
+import business.NavalAccess;
 import business.converter.ConverterFactory;
 import business.facade.LocalFacade;
 import java.util.ArrayList;
@@ -27,8 +28,8 @@ public final class ArmyRouteFinder {
         }
     }
 
-    // River navigation depends on the side from which the previous step entered this hex.
-    private record State(Local local, int arrivalDirection, boolean terminal) {
+    // The same border can lead to two disconnected river segments.
+    private record State(Local local, int arrivalDirection, NavalAccess.Passage arrival) {
     }
 
     private record Node(State state, int cost, int steps, long sequence, Node previous,
@@ -65,7 +66,7 @@ public final class ArmyRouteFinder {
                 .thenComparingInt(Node::steps).thenComparingLong(Node::sequence));
         final Map<State, Node> best = new HashMap<>();
         long sequence = 0;
-        final Node first = new Node(new State(start, 0, false), 0, 0, sequence++, null, null);
+        final Node first = new Node(new State(start, 0, null), 0, 0, sequence++, null, null);
         best.put(first.state(), first);
         queue.add(first);
         while (!queue.isEmpty()) {
@@ -81,7 +82,8 @@ public final class ArmyRouteFinder {
                 Collections.reverse(directions);
                 return Optional.of(new Route(directions, current.cost()));
             }
-            if (current.state().terminal()) continue;
+            var arrival = current.state().arrival();
+            if (arrival != null && arrival.entry() == NavalAccess.Entry.LANDING_STOP) continue;
             for (int direction = 1; direction <= 6; direction++) {
                 final Local next = locals.get(facade.getIdentificacaoVizinho(
                         current.state().local(), direction));
@@ -93,13 +95,14 @@ public final class ArmyRouteFinder {
                 step.setDestino(next);
                 step.setDirecao(direction);
                 step.setDirecaoAnterior(current.state().arrivalDirection());
+                step.setNavalArrival(arrival);
                 final int cost = step.getCustoMovimento();
                 if (cost <= 0 || cost >= 9999
                         || cost > maxCost - current.cost()) {
                     continue;
                 }
                 final int total = current.cost() + cost;
-                final State state = new State(next, ConverterFactory.getDirecao(direction + 3), step.isLandingStop());
+                final State state = new State(next, ConverterFactory.getDirecao(direction + 3), step.getNavalPassage());
                 final Node old = best.get(state);
                 final int steps = current.steps() + 1;
                 if (old != null && (old.cost() < total

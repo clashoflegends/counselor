@@ -44,13 +44,54 @@ class NavalLandingSessionTest {
         assertTrue(departure.append("e"));
         assertEquals(1, departure.cost());
         assertSame(beyond, departure.destination());
-        landing.setRio("36");
+        landing.setRio("45");
         session.clear();
         assertTrue(session.append("e"));
         assertTrue(session.append("e"));
         assertSame(beyond, session.destination());
         assertTrue(session.routeTo(beyond));
         assertEquals(6, session.cost());
+    }
+
+    @Test void ordinaryShoreStopsSailingUnlessTheRiverConnectsBothSides() {
+        var f = new ArmyRouteFinderTest.Fixture();
+        f.locals.clear();
+        Local west = f.hex("1803", f.water);
+        Local shore = f.hex("1903", f.shore);
+        Local east = f.hex("2003", f.water);
+        var context = new ArmyMovementSession.Context(List.of(f.ship), true, false, 14,
+                MovimentoExercito.BY_WATER, true);
+        var session = new ArmyMovementSession(f.locals, west, context);
+        shore.setRio("4");
+        session.append("e");
+        session.append("e");
+        assertTrue(session.isLandingStopped());
+        assertSame(shore, session.destination());
+        assertFalse(session.routeTo(east));
+        shore.setRio("36");
+        assertFalse(session.routeTo(east));
+        shore.setRio("45");
+        assertTrue(session.routeTo(east));
+        assertSame(east, session.destination());
+    }
+
+    @Test void manualAndAutomaticRoutesCannotSwitchToADisconnectedRiverAfterAHold() {
+        var f = new ArmyRouteFinderTest.Fixture();
+        f.locals.clear();
+        Local west = f.hex("1803", f.water);
+        f.hex("1903", f.shore).setRio("12");
+        Local split = f.hex("2003", f.shore);
+        Local east = f.hex("2103", f.water);
+        var context = new ArmyMovementSession.Context(List.of(f.ship), true, false, 14,
+                MovimentoExercito.BY_WATER, true);
+        var session = new ArmyMovementSession(f.locals, west, context);
+        split.setRio("145");
+        for (String token : List.of("e", "e", "h", "e")) session.append(token);
+        assertTrue(session.cost() >= 9999);
+        assertFalse(session.routeTo(east));
+        split.setRio("12");
+        assertTrue(session.routeTo(east));
+        assertEquals(3, session.cost());
     }
 
     @Test void routeKeepsRiverArrivalEvenWhenCheaperLandingArrivalAlreadyReachesTheHex() {

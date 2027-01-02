@@ -113,6 +113,7 @@ public final class ArmyMovementSession implements ArmyMovementParameters {
             String previous = steps.get(index).direction();
             if (ConverterFactory.direcaoToInt(previous) != 0) {
                 movement.setDirecaoAnterior(ConverterFactory.direcaoToInt(previous) + 3);
+                movement.setNavalArrival(steps.get(index).movement().getNavalPassage());
                 break;
             }
         }

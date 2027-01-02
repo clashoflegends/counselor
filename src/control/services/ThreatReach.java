@@ -372,18 +372,8 @@ public final class ThreatReach {
     /**
      * Flood this one army's reach into the picture.
      *
-     * <b>One flood per troop type, at TWICE the budget.</b> The cost of every hex comes back in the
-     * {@code ArmyPath}, so a single run answers both turns: at or under one budget is turn 1, over it
-     * is turn 2. Running twice would do the same work twice.
-     * <p>
-     * <b>Turn 2 for a LAND force is an upper bound and the UI says so.</b> Movement points do not
-     * carry over between turns, so the exact two-turn reach is a second flood seeded from every hex
-     * turn 1 ends on. {@code calculateArmyRangeHexes} is single-source and belongs to the Judge
-     * ({@code Ordem851MoveNpcArmy} calls it), so a land force takes the doubled budget instead,
-     * which can only over-state.
-     * <p>
-     * <b>For a fleet the doubled budget does not over-state, it MISSES</b>, and
-     * {@link #addMarchAfterLanding} is why that needed its own pass rather than a bigger number.
+     * Land forces use a doubled budget as a two-turn upper bound. Fleets need two separate
+     * orders because arriving on shore ends the current order even with points to spare.
      */
     private static void addArmy(Map<Local, List<Threat>> byHex, Exercito army,
             SortedMap<String, Local> locais, Cenario cenario, int budget) {
@@ -402,41 +392,26 @@ public final class ThreatReach {
         // either half is removed.
         record(byHex, origin, new Threat(army, 1, null));
         for (Run run : runsFor(army, cenario, !army.getPelotoes().isEmpty())) {
-            // TWO floods, one per turn, rather than one at the doubled budget classified by cost.
-            // A LANDING costs whatever points are left under the limit (ExercitoFacade:704-707), so
-            // its total always EQUALS the limit, whatever the limit is - at a doubled budget every
-            // landing would come out over one turn worth of points, and a fleet one hex off the
-            // player port would be drawn as two turns away. Under-warning a coastal city is the one
-            // direction this must never go.
-            final Map<Local, ArmyPath> soon = flood(army, run, origin, locais, budget);
-            final Map<Local, ArmyPath> later = flood(army, run, origin, locais, budget * MAX_TURNS);
-            final Set<Local> landingHexes = run.byWater ? business.NavalRange.landingHexes(locais) : Set.of();
-            for (Local hex : later.keySet()) {
-                if (hex == null || hex == origin) {
-                    continue;
-                }
-                if (!soon.containsKey(hex) && usesLanding(later.get(hex), landingHexes)) continue;
-                record(byHex, hex, new Threat(army, soon.containsKey(hex) ? 1 : MAX_TURNS,
-                        run.assumedTroop));
-            }
+            final Map<Local, ArmyPath> soon;
+            final Map<Local, ArmyPath> later;
             if (run.byWater) {
-                if (!landingHexes.isEmpty()) {
-                    var forecast = business.NavalRange.forecast(locais,
-                            movement(army, run, origin, budget), landingHexes);
-                    for (Local next : forecast.secondTurn().keySet()) {
-                        if (next == origin) continue;
-                        record(byHex, next, new Threat(army,
-                                forecast.firstTurn().containsKey(next) ? 1 : MAX_TURNS, run.assumedTroop));
-                    }
-                }
+                var forecast = business.NavalRange.forecast(locais, movement(army, run, origin, budget));
+                soon = forecast.firstTurn();
+                later = forecast.secondTurn();
                 addMarchAfterLanding(byHex, army, cenario, locais, budget, soon.keySet());
+            } else {
+                soon = flood(army, run, origin, locais, budget);
+                later = flood(army, run, origin, locais, budget * MAX_TURNS);
+            }
+            for (Local hex : soon.keySet()) {
+                if (hex != origin) record(byHex, hex, new Threat(army, 1, run.assumedTroop));
+            }
+            for (Local hex : later.keySet()) {
+                if (hex != origin && !soon.containsKey(hex)) {
+                    record(byHex, hex, new Threat(army, MAX_TURNS, run.assumedTroop));
+                }
             }
         }
-    }
-
-    private static boolean usesLanding(ArmyPath path, Set<Local> landingHexes) {
-        return landingHexes.contains(path.getStart()) || path.getSteps().stream()
-                .anyMatch(step -> landingHexes.contains(step.getDestino()));
     }
 
     /**
@@ -524,14 +499,8 @@ public final class ThreatReach {
     /**
      * March inland from wherever the fleet can put troops ashore this turn.
      *
-     * <b>Without this the turn-2 band for a fleet is "sail twice as far, then land", never "land,
-     * then march"</b> - and the second is the invasion. Two rules in the shared flood conspire:
-     * {@code ExercitoFacade} spends EVERY remaining point on the step ashore, so a landing hex
-     * always totals exactly the limit and nothing can follow it; and the matching land flood returns
-     * empty immediately, because a land army is not allowed to start on water and the fleet's origin
-     * IS a water hex. So a hostile fleet two hexes off the coast marked the port and left a city
-     * three plains hexes inland - well inside one turn's march - unmarked altogether. That is the
-     * case a coastal player opens this column for.
+     * Naval reach covers sailing again on turn two. A separate land search covers
+     * troops marching inland after the fleet has put them ashore.
      * <p>
      * One land flood per landing hex, at ONE turn's budget, recorded at turn 2: the Judge has no
      * restriction here either, turn 1 is Move Navy and turn 2 is a plain move or a Forced March. The
