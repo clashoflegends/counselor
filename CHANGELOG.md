@@ -1,5 +1,9 @@
 # What's New in Counselor
 
+## Unreleased
+
+- Transfer Troops (424) now lists only your nation's local commanders and the garrison. Review flags saved transfers to another nation as errors.
+
 ## 01-JAN-2027 - v2.1.965
 
 ### Named Dragonbinder horns

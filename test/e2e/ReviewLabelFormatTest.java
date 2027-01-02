@@ -99,6 +99,7 @@ class ReviewLabelFormatTest {
             case RETIRE_MIXED:
             case RECRUIT_ELIGIBILITY:
             case RECRUIT_GOLD:
+            case TRANSFER_FOREIGN:
             case JOIN_NPC:
             case JOIN_HIDDEN:
             case JOIN_DIPLOMACY:

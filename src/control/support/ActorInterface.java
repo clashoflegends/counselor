@@ -105,12 +105,19 @@ public abstract class ActorInterface extends ControlBase implements Serializable
         } else {
             items = localFacade.listPersonagemLocal(getLocal(), getPersonagem(), 4);
         }
+        return tipo == 1 ? withGarrison(items) : new GenericoComboBoxModel(items);
+    }
+
+    public GenericoComboBoxModel getTroopTransferRecipients() {
+        Personagem[] commanders = localFacade.listPersonagemLocal(getLocal(), getPersonagem(), 3);
+        return withGarrison(java.util.Arrays.stream(commanders)
+                .filter(pc -> pc.getNacao() != null && pc.getNacao() == getNacao())
+                .toArray(Personagem[]::new));
+    }
+
+    private GenericoComboBoxModel withGarrison(Personagem[] items) {
         GenericoComboBoxModel model = new GenericoComboBoxModel(items);
-        if (tipo == 1) {
-            //Add null as optional, meaning garrison
-            GenericoComboObject comboObj = new GenericoComboObject(labels.getString("GUARNICAO"), "Guarnicao");
-            model.addElement(comboObj);
-        }
+        model.addElement(new GenericoComboObject(labels.getString("GUARNICAO"), "Guarnicao"));
         return model;
     }
 

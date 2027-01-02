@@ -472,7 +472,11 @@ public final class TurnReviewDialog extends JDialog {
             final Finding f = visible.get(rowIndex);
             switch (columnIndex) {
                 case 0:
-                    return f.getLevel() == TurnReview.Level.WARN ? "!" : "i";
+                    return switch (f.getLevel()) {
+                        case ERROR -> "X";
+                        case WARN -> "!";
+                        case INFO -> "i";
+                    };
                 case 1:
                     return f.getActor() == null ? "" : f.getActor().getNome();
                 case 2:
@@ -558,6 +562,8 @@ public final class TurnReviewDialog extends JDialog {
             case RENDEZVOUS:
                 return String.format(tx("REVIEW.RENDEZVOUS",
                         "%s moves to %s, but %s is heading for %s, so they will not meet."), args);
+            case TRANSFER_FOREIGN:
+                return String.format(tx("REVIEW.TRANSFER_FOREIGN", "%s cannot transfer troops to %s. Choose a commander of the same nation or the local garrison."), args);
             case JOIN_NPC:
                 return String.format(tx("REVIEW.JOIN_NPC", "%s cannot join %s: the target is an NPC."), args);
             case JOIN_HIDDEN:
@@ -592,8 +598,8 @@ public final class TurnReviewDialog extends JDialog {
                     row, column);
             final Finding f = visible.get(table.convertRowIndexToModel(row));
             if (!isSelected) {
-                if (f.getLevel() == TurnReview.Level.WARN) {
-                    c.setBackground(LafTint.AMBER.bg());
+                if (f.getLevel() != TurnReview.Level.INFO) {
+                    c.setBackground(f.getLevel() == TurnReview.Level.ERROR ? LafTint.RED.bg() : LafTint.AMBER.bg());
                     c.setForeground(LafTint.fg());
                 } else {
                     c.setBackground(table.getBackground());

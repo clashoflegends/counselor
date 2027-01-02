@@ -679,6 +679,21 @@ public class ComponentFactory implements Serializable {
                 break;
             }
             case PERSONAGEM_LOCAL_EX_COMANDANTE: {
+                if (ordemSelecionada != null && "424".equals(ordemSelecionada.getCodigo())) {
+                    // Even All cannot bypass the same-nation requirement. The generic restore
+                    // defaults to index zero on a miss, which would redirect an old transfer.
+                    GenericoComboBoxModel recipients = getActor().getTroopTransferRecipients();
+                    JComboBox combo = new JComboBox(recipients);
+                    combo.setSelectedIndex(-1);
+                    for (int i = 0; i < recipients.getSize(); i++) {
+                        IBaseModel candidate = (IBaseModel) recipients.getElementAt(i);
+                        if (vlDefaultId != null && vlDefaultId.equals(candidate.getComboId())) {
+                            combo.setSelectedIndex(i);
+                            break;
+                        }
+                    }
+                    return combo;
+                }
                 //Personagem-Comandante-Ex
                 //é um combo com o model com os personagens da mesma nacao conhecidos que comandam exercitos
                 JComboBox cbTemp = new JComboBox(getActor().getPersonagensComboModel(1));

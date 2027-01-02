@@ -14,6 +14,42 @@ import static org.junit.jupiter.api.Assertions.*;
 class ComponentFactorySelectionTest {
 
     @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void troopTransferKeepsOnlyOwnCommandersAndGarrison(boolean all) throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            var hex = new model.Local();
+            var nation = new model.Nacao();
+            var actor = new ActorInterfacePersonagem();
+            for (String code : new String[]{"ulf w", "hugh", "jason", "other"}) {
+                var pc = new model.Personagem();
+                pc.setCodigo(code);
+                pc.setNome(code);
+                pc.setNacao(code.equals("jason") ? new model.Nacao() : nation);
+                pc.setPericiaComandanteNatural(code.equals("other") ? 0 : 40);
+                pc.setLocal(hex);
+                hex.getPersonagens().put(code, pc);
+                if (code.equals("ulf w")) actor.setPersonagem(pc);
+            }
+            var factory = new ComponentFactory();
+            factory.setActor(actor);
+            factory.setAllSelected(all);
+            Ordem order = new Ordem();
+            order.setCodigo("424");
+            String control = "Personagem_Comandante_Ex";
+            var combo = (JComboBox<?>) factory.getParametroComponent(control, "hugh", "jason", order);
+            assertFalse(combo.isEditable());
+            assertEquals(3, combo.getItemCount());
+            assertNull(combo.getSelectedItem());
+            var distinct = (JComboBox<?>) factory.getParametroComponent(control, "hugh", "hugh ", order);
+            assertNull(distinct.getSelectedItem());
+            for (String id : new String[]{"ulf w", "hugh", "Guarnicao"}) {
+                var restored = (JComboBox<?>) factory.getParametroComponent(control, "old name", id, order);
+                assertEquals(id, ((baseLib.IBaseModel) restored.getSelectedItem()).getComboId());
+            }
+        });
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = {"130", "132"})
     void onlyHideOtherWidensTheFriendlyPicker(String code) throws Exception {
         SwingUtilities.invokeAndWait(() -> {

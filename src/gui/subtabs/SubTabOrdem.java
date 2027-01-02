@@ -697,6 +697,11 @@ public class SubTabOrdem extends TabBase implements IPopupTabGui, Serializable {
             if (parametrosCombo instanceof SubTabTropas tropas && !tropas.commitQuantity()) {
                 return null; // keep the invalid draft visible; never save an older quantity silently
             }
+            if ("424".equals(ordem.getCodigo()) && parametrosCombo instanceof javax.swing.JComboBox<?> recipient
+                    && recipient.getSelectedItem() == null) {
+                recipient.requestFocusInWindow();
+                return null; // A missing recipient must never become an implicit garrison transfer.
+            }
             compFactory.getParametros(parametrosCombo, parId, parDisplay);
         }
         PersonagemOrdem po = new PersonagemOrdem();

@@ -64,7 +64,7 @@ public final class TurnReview implements Serializable {
 
     /** Amber for something that will probably cost the player an action; blue for a nudge. */
     public enum Level {
-        WARN, INFO
+        ERROR, WARN, INFO
     }
 
     public enum Kind {
@@ -76,6 +76,7 @@ public final class TurnReview implements Serializable {
         SIZE_CAP,
         /** A MovUnir whose destination is not where the target will end the turn. */
         RENDEZVOUS,
+        TRANSFER_FOREIGN,
         JOIN_NPC, JOIN_HIDDEN, JOIN_DIPLOMACY, JOIN_FOREIGN_ARMY, JOIN_COMMANDS, JOIN_HIDE_PLANNED,
         /** Two players walking into the same empty hex. */
         CONVERGE,
@@ -256,6 +257,14 @@ public final class TurnReview implements Serializable {
             final PersonagemOrdem po = entry.getValue();
             if (po == null || po.getOrdem() == null) {
                 continue;
+            }
+            if (actor instanceof Personagem pc && "424".equals(po.getOrdem().getCodigo()) && pc.getNacao() != null) {
+                Personagem target = SailingCapacityReview.transferRecipient(world, po);
+                if (target != null && target.getNacao() != null && target.getNacao() != pc.getNacao()
+                        && !personagemFacade.isMorto(target)) {
+                    out.add(new Finding(Level.ERROR, Kind.TRANSFER_FOREIGN, pc, entry.getKey(),
+                            pc.getNome(), target.getNome()));
+                }
             }
             addSizeCap(out, actor, observer, entry.getKey(), po, locais, hasCitySizeCap);
             addRendezvous(out, actor, entry.getKey(), po, locais, world, offersOrders,

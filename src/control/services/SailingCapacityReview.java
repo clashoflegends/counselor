@@ -455,14 +455,30 @@ public final class SailingCapacityReview {
         return stored == null ? null : SysApoio.removeAcentos(stored).toLowerCase(Locale.ROOT);
     }
 
-    private static Personagem resolveTarget(List<Personagem> visible, String wanted) {
+    static Personagem transferRecipient(Collection<Personagem> visible, PersonagemOrdem order) {
+        return visible == null ? null : resolveTarget(visible, targetParameter(order), true);
+    }
+
+    private static Personagem resolveTarget(Collection<Personagem> visible, String wanted) {
+        return resolveTarget(visible, wanted, false);
+    }
+
+    private static Personagem resolveTarget(Collection<Personagem> visible, String wanted, boolean allowTrim) {
         if (garrisonTarget(wanted)) return null;
-        List<Personagem> exact = visible.stream().filter(p -> wanted.equals(ident(p.getCodigo()))).toList();
+        List<Personagem> exact = matches(visible, wanted);
         if (!exact.isEmpty()) return exact.size() == 1 ? exact.get(0) : null;
+        // A fifth space can distinguish two commanders. Only trim after an exact miss.
+        if (allowTrim && !wanted.equals(wanted.stripTrailing())) {
+            return resolveTarget(visible, wanted.stripTrailing());
+        }
         if (wanted.length() >= 5) return null;
         String padded = wanted + " ".repeat(5 - wanted.length());
-        List<Personagem> fallback = visible.stream().filter(p -> padded.equals(ident(p.getCodigo()))).toList();
+        List<Personagem> fallback = matches(visible, padded);
         return fallback.size() == 1 ? fallback.get(0) : null;
+    }
+
+    private static List<Personagem> matches(Collection<Personagem> visible, String wanted) {
+        return visible.stream().filter(Objects::nonNull).filter(p -> wanted.equals(ident(p.getCodigo()))).toList();
     }
 
     private static boolean garrisonTarget(String value) {

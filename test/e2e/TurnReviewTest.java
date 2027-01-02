@@ -47,6 +47,32 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class TurnReviewTest {
 
+    @Test
+    void transferToAnotherNationIsAnErrorInTheSavedSlot() {
+        Fixture f = new Fixture();
+        Personagem actor = f.plain("Willem", "0316");
+        Personagem ally = f.plain("Oscar", "0316");
+        Personagem foreign = f.foreign("Jason", "0316");
+        f.give(actor, f.idleOrder());
+        PersonagemOrdem po = f.idleOrder();
+        po.getOrdem().setCodigo("424");
+        po.getParametrosId().set(0, "Jason");
+        f.give(actor, po);
+        var errors = f.run(actor, ally, foreign).stream()
+                .filter(row -> row.getKind() == Kind.TRANSFER_FOREIGN).toList();
+        assertEquals(1, errors.size());
+        assertEquals(TurnReview.Level.ERROR, errors.get(0).getLevel());
+        assertEquals(1, errors.get(0).getSlot());
+        ally.setCodigo("hugh");
+        foreign.setCodigo("hugh ");
+        po.getParametrosId().set(0, "hugh ");
+        assertEquals(1, count(f.run(actor, ally, foreign), Kind.TRANSFER_FOREIGN));
+        for (String id : List.of("hugh", "Wille", "Guarnicao", " ", "unknown")) {
+            po.getParametrosId().set(0, id);
+            assertEquals(0, count(f.run(actor, ally, foreign), Kind.TRANSFER_FOREIGN), id);
+        }
+    }
+
     // ----- the rendezvous check -----
 
     /** The reported waste: you walk to a hex the person you meant to join is not going to. */
