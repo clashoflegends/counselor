@@ -42,6 +42,9 @@ public final class Map3DRuntimeInstaller {
     }
     public static Path install(Path archive,Path destination,java.util.function.Consumer<Progress> listener)throws IOException{
         String platform=Map3DBootstrap.platform();if(platform==null)throw Map3DRuntimeManifest.invalid();
+        return install(archive,destination,platform,listener);
+    }
+    static Path install(Path archive,Path destination,String platform,java.util.function.Consumer<Progress> listener)throws IOException{
         return install(archive,destination,platform,Map3DRuntimeInstaller::removeStage,Objects.requireNonNull(listener));
     }
     static Path install(Path archive,Path destination,String platform)throws IOException{

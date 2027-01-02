@@ -120,7 +120,7 @@ class Map3DRuntimeInstallerTest {
     }
     @Test void progressIsBoundedAndObserverFailureCannotUndoActivation()throws Exception{
         var entries=payload("first");var events=new ArrayList<Map3DRuntimeInstaller.Progress>();Path base=temp.resolve("map3d");
-        Path installed=Map3DRuntimeInstaller.install(archive(manifest(entries),entries),base,event->{
+        Path installed=Map3DRuntimeInstaller.install(archive(manifest(entries),entries),base,platform,event->{
             events.add(event);if(event.phase()==Map3DRuntimeInstaller.Phase.DONE)throw new IllegalStateException("Expected observer failure");
         });
         assertEquals(installed,Map3DRuntimeInstaller.selected(base));assertEquals(Map3DRuntimeInstaller.Phase.CHECKING,events.getFirst().phase());
@@ -130,7 +130,7 @@ class Map3DRuntimeInstallerTest {
     @Test void interruptionBeforeCommitPreservesSelectionAndCleansOwnedStage()throws Exception{
         Path base=temp.resolve("map3d"),first=install("first",base);var entries=payload("second");
         try{
-            assertThrows(IOException.class,()->Map3DRuntimeInstaller.install(archive(manifest(entries),entries),base,event->{
+            assertThrows(java.io.InterruptedIOException.class,()->Map3DRuntimeInstaller.install(archive(manifest(entries),entries),base,platform,event->{
                 if(event.phase()==Map3DRuntimeInstaller.Phase.ACTIVATING)Thread.currentThread().interrupt();
             }));
         }finally{Thread.interrupted();}
