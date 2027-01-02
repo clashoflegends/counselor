@@ -21,6 +21,7 @@ def main():
     parser.add_argument('--regular',action='store_true')
     parser.add_argument('--no-turn',action='store_true')
     parser.add_argument('--highlight-only',action='store_true')
+    parser.add_argument('--file-drop-only',action='store_true')
     parser.add_argument('--java',default='java')
     parser.add_argument('--package-root',type=Path)
     parser.add_argument('--app-image',type=Path,help='Test the managed runtime in a generated jpackage image')
@@ -54,6 +55,7 @@ def main():
     if args.software:command.append('software')
     if args.no_turn:command.append('no-turn')
     if args.highlight_only:command.append('highlight-only')
+    if args.file_drop_only:command.append('file-drop-only')
     environment=None
     if args.app_image:
         options=[line.split('=',1)[1].replace('$APPDIR',str(application)) for line in (application/'Counselor.cfg').read_text().splitlines()

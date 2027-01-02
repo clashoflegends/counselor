@@ -65,12 +65,59 @@ public final class EmbeddedEngine implements AutoCloseable {
         private final CefBrowser browser;
         private final AtomicBoolean closing=new AtomicBoolean();
         private volatile Runnable ready=()->{};
+        private volatile java.util.function.BiConsumer<java.util.List<java.io.File>,java.util.function.BooleanSupplier> filesDropped=(files,valid)->{};
+        private volatile java.util.function.Supplier<?> fileDropContext=()->null;
+        private boolean fileDropsEnabled;
+        private long dropEpoch;
+        private PendingDrop pendingDrop;
+        private record PendingDrop(long epoch,long started,java.lang.ref.WeakReference<?> context,java.util.List<java.io.File> files) { }
         public void onCreated(Runnable callback){ready=java.util.Objects.requireNonNull(callback);}
+        public void onFilesDropped(java.util.function.BiConsumer<java.util.List<java.io.File>,java.util.function.BooleanSupplier> callback){filesDropped=java.util.Objects.requireNonNull(callback);}
+        public void fileDropContext(java.util.function.Supplier<?> context){fileDropContext=java.util.Objects.requireNonNull(context);}
+        public synchronized void enableFileDrops(boolean enabled){
+            if(fileDropsEnabled!=enabled){fileDropsEnabled=enabled;clearFileDrop();}
+        }
+        private synchronized void clearFileDrop(){pendingDrop=null;dropEpoch++;}
+        private boolean owns(CefBrowser candidate){return candidate==browser;}
         private final java.util.concurrent.atomic.AtomicInteger errors=new java.util.concurrent.atomic.AtomicInteger();
         private Session(HostPolicy policy,Runnable toggle,Runnable failure) {
             client=app.createClient();
             try{
             checkpoint.accept("sessionClient");
+            client.addDragHandler((b,data,operations)->{
+                synchronized(Session.this){
+                    clearFileDrop();
+                    if(!owns(b)||!fileDropsEnabled||closing.get()||!data.isFile())return false;
+                    var paths=new java.util.Vector<String>();
+                    if(!data.getFilePaths(paths)||paths.isEmpty()||paths.size()>100)return false;
+                    var files=new java.util.ArrayList<java.io.File>();
+                    try{for(String path:paths){var file=new java.io.File(path);if(!file.isAbsolute())return false;files.add(file);}}
+                    catch(RuntimeException invalid){return false;}
+                    pendingDrop=new PendingDrop(dropEpoch,System.nanoTime(),new java.lang.ref.WeakReference<>(fileDropContext.get()),java.util.List.copyOf(files));
+                }
+                return false;
+            });
+            client.addMessageRouter(CefMessageRouter.create(new CefMessageRouter.CefMessageRouterConfig("counselorFileDropQuery","counselorFileDropCancel"),new CefMessageRouterHandlerAdapter(){
+                @Override public boolean onQuery(CefBrowser b,CefFrame f,long id,String request,boolean persistent,CefQueryCallback callback){
+                    if(!owns(b)||persistent||!f.isMain()||!policy.permitsDocument(f.getURL())||request.length()>32768){callback.failure(1,"Drop unavailable");return true;}
+                    if("cancel".equals(request)){synchronized(Session.this){if(pendingDrop!=null)clearFileDrop();}callback.success("");return true;}
+                    final PendingDrop drop;
+                    synchronized(Session.this){
+                        drop=pendingDrop;pendingDrop=null;
+                        try{
+                            var names=com.google.gson.JsonParser.parseString(request).getAsJsonArray();
+                            if(!fileDropsEnabled||closing.get()||drop==null||drop.epoch()!=dropEpoch||drop.context().get()!=fileDropContext.get()
+                                    ||System.nanoTime()-drop.started()>TimeUnit.SECONDS.toNanos(60)||names.size()!=drop.files().size())throw new IllegalArgumentException();
+                            for(int i=0;i<names.size();i++)if(!drop.files().get(i).getName().equals(names.get(i).getAsString()))throw new IllegalArgumentException();
+                        }catch(RuntimeException invalid){callback.failure(1,"Drop unavailable");return true;}
+                    }
+                    SwingUtilities.invokeLater(()->{
+                        synchronized(Session.this){if(!fileDropsEnabled||closing.get()||drop.epoch()!=dropEpoch||drop.context().get()!=fileDropContext.get())return;}
+                        filesDropped.accept(drop.files(),()->{synchronized(Session.this){return fileDropsEnabled&&!closing.get()&&drop.epoch()==dropEpoch&&drop.context().get()==fileDropContext.get();}});
+                    });
+                    callback.success("");return true;
+                }
+            }));
             client.addLifeSpanHandler(new CefLifeSpanHandlerAdapter(){
                 @Override public void onAfterCreated(CefBrowser b){SwingUtilities.invokeLater(()->{if(!closing.get())ready.run();});}
                 @Override public boolean onBeforePopup(CefBrowser b,CefFrame f,String url,String name){return true;}
@@ -94,7 +141,26 @@ public final class EmbeddedEngine implements AutoCloseable {
             }});
             client.addDisplayHandler(new CefDisplayHandlerAdapter(){@Override public boolean onConsoleMessage(CefBrowser b,CefSettings.LogSeverity level,String message,String source,int line){
                 if(level==CefSettings.LogSeverity.LOGSEVERITY_ERROR||level==CefSettings.LogSeverity.LOGSEVERITY_FATAL){errors.incrementAndGet();consoleErrors.incrementAndGet();}return true;}});
-            client.addLoadHandler(new CefLoadHandlerAdapter(){@Override public void onLoadError(CefBrowser b,CefFrame f,ErrorCode code,String text,String url){
+            client.addLoadHandler(new CefLoadHandlerAdapter(){
+                @Override public void onLoadStart(CefBrowser b,CefFrame f,CefRequest.TransitionType transition){if(f.isMain())clearFileDrop();}
+                @Override public void onLoadEnd(CefBrowser b,CefFrame f,int status){if(f.isMain()&&policy.permitsDocument(f.getURL()))b.executeJavaScript("""
+                    if(!window.__counselorFileDrop){
+                        window.__counselorFileDrop=true;
+                        const signal=request=>window.counselorFileDropQuery({request,onSuccess:()=>{},onFailure:()=>{}});
+                        window.addEventListener('dragover',e=>{e.preventDefault();},true);
+                        window.addEventListener('drop',e=>{
+                            e.preventDefault();e.stopImmediatePropagation();
+                            if(!e.isTrusted)return;
+                            const files=Array.from(e.dataTransfer?.files||[]);
+                            signal(files.length?JSON.stringify(files.map(f=>f.name)):'cancel');
+                        },true);
+                        window.addEventListener('dragleave',e=>{
+                            if(e.isTrusted&&!e.relatedTarget&&(e.clientX<=0||e.clientY<=0||e.clientX>=innerWidth||e.clientY>=innerHeight))signal('cancel');
+                        },true);
+                        window.addEventListener('dragend',()=>signal('cancel'),true);
+                    }
+                    """,f.getURL(),0);}
+                @Override public void onLoadError(CefBrowser b,CefFrame f,ErrorCode code,String text,String url){
                 if(f.isMain()&&!closing.get()&&code!=ErrorCode.ERR_ABORTED)SwingUtilities.invokeLater(failure);
             }});
             browser=client.createBrowser(policy.address(),false,false);
@@ -121,7 +187,7 @@ public final class EmbeddedEngine implements AutoCloseable {
         // synchronized makes concurrent callers await the same completed shutdown/result.
         if(!closed.compareAndSet(false,true)){if(shutdownFailure!=null)throw shutdownFailure;return;}
         try{
-            for(Session session:sessions){session.closing.set(true);session.browser.setCloseAllowed();}
+            for(Session session:sessions){session.closing.set(true);session.enableFileDrops(false);session.browser.setCloseAllowed();}
             // JCEF invokes our onBeforeClose before its internal client cleanup finishes.
             // Disposing clients there and then the app can invert app/browser-map locks.
             // Let CefApp initiate and own all client/browser disposal exactly once.

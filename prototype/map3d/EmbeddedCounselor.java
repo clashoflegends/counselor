@@ -29,6 +29,7 @@ public final class EmbeddedCounselor extends ControlBase implements AutoCloseabl
             private final AtomicBoolean revoked=new AtomicBoolean();
             @Override public void revoke(){
                 if(activations.get()!=generation||!revoked.compareAndSet(false,true))return;
+                session.browser.enableFileDrops(false);
                 session.bridge.revokeEmbedded();
                 SwingUtilities.invokeLater(()->{if(activations.get()==generation)session.pause();});
             }
@@ -53,12 +54,18 @@ public final class EmbeddedCounselor extends ControlBase implements AutoCloseabl
                 });
             }catch(RuntimeException|LinkageError failure){bridge.close();throw failure;}
             bridge.embeddedSurface(browser.component());
+            browser.fileDropContext(()->persistence.local.WorldManager.getInstance().getWorld());
+            browser.onFilesDropped((files,valid)->{
+                if(!stopped.get()&&!closed.get()&&showing&&owner!=null&&SwingUtilities.isDescendingFrom(browser.component(),owner))
+                    new gui.services.EgfDropHandler(owner).importFiles(files,()->valid.getAsBoolean()&&!stopped.get()&&!closed.get()&&showing
+                        &&owner!=null&&SwingUtilities.isDescendingFrom(browser.component(),owner));
+            });
             browser.onCreated(this::confirmLayout);
             bridge.embeddedActions(this::toggle,()->show(false));
             timer=new Timer(250,event->attach());
         }
         void activate(){if(stopped.get())return;if(!installed){bridge.install();installed=true;}bridge.resumeEmbedded();showing=true;timer.start();attach();}
-        void pause(){if(stopped.get())return;timer.stop();bridge.pauseEmbedded();showing=false;if(owner!=null)owner.removeMapRenderer(browser.component());}
+        void pause(){if(stopped.get())return;browser.enableFileDrops(false);timer.stop();bridge.pauseEmbedded();showing=false;if(owner!=null)owner.removeMapRenderer(browser.component());}
         void toggle(){show(!showing);}
         void show(boolean enabled){if(!SwingUtilities.isEventDispatchThread())throw new IllegalStateException("EDT required");if(stopped.get())return;
             showing=enabled;attach();if(owner!=null&&owner.isShowing()){
@@ -67,12 +74,14 @@ public final class EmbeddedCounselor extends ControlBase implements AutoCloseabl
             if(stopped.get()||closed.get())return;
             var map=control.facade.WorldFacadeCounselor.getInstance().getMapaControler();
             if(persistence.local.WorldManager.getInstance().getWorld()==null||map==null||map.getTabGui()==null){
+                browser.enableFileDrops(false);
                 // Keep Counselor's no-turn teaser/hints; there is no map slot to render yet.
                 if(owner!=null)owner.removeMapRenderer(browser.component());return;
             }
             MainResultWindowGui next=findMain();
             if(next!=owner){if(owner!=null)owner.removeMapRenderer(browser.component());owner=next;}
             if(owner!=null){
+                browser.enableFileDrops(showing);
                 boolean attached=SwingUtilities.isDescendingFrom(browser.component(),owner);
                 owner.setMapRenderer(showing?browser.component():null);
                 if(showing&&!attached){

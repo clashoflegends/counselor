@@ -48,6 +48,21 @@ public class EgfDropHandler extends TransferHandler {
         }
         try {
             List<File> files = (List<File>) support.getTransferable().getTransferData(DataFlavor.javaFileListFlavor);
+            return importFiles(files);
+        } catch (Exception ex) {
+            // drop silently failed
+        }
+        return false;
+    }
+
+    /** Shared entry for Swing transfers and the embedded browser's native file drop. */
+    public boolean importFiles(List<File> files) {
+        return importFiles(files, () -> true);
+    }
+
+    /** Recheck a native renderer's activation after the queued Swing handoff. */
+    public boolean importFiles(List<File> files, java.util.function.BooleanSupplier stillValid) {
+        try {
             for (File f : files) {
                 String name = f.getName();
                 if (name.endsWith(".egf")) {
@@ -65,7 +80,9 @@ public class EgfDropHandler extends TransferHandler {
                     } else {
                         target = f;
                     }
-                    SwingUtilities.invokeLater(() -> gui.openEgfFile(target));
+                    SwingUtilities.invokeLater(() -> {
+                        if (stillValid.getAsBoolean()) gui.openEgfFile(target);
+                    });
                     return true;
                 }
             }

@@ -228,6 +228,77 @@ public final class EmbeddedCheck {
     private static EmbeddedCounselor.EmbeddedSession session()throws Exception{
         var field=EmbeddedCounselor.class.getDeclaredField("current");field.setAccessible(true);return (EmbeddedCounselor.EmbeddedSession)field.get(host);
     }
+    private static void nativeFileDrag(Path file)throws Exception{
+        var active=session();var client=(org.cef.CefClient)field(active.browser,"client");
+        var drag=org.cef.callback.CefDragData.create();
+        try{
+            drag.addFile(file.toAbsolutePath().toString(),file.getFileName().toString());
+            var paths=new java.util.Vector<String>();
+            if(!drag.getFilePaths(paths)||paths.size()!=1)throw new AssertionError("Native drag paths missing");
+            client.onDragEnter(active.browser.browser(),drag,1);
+        }finally{drag.dispose();}
+    }
+    private static void chromiumFileDrag(String type,Path file)throws Exception{
+        var data=java.util.Map.of("items",java.util.List.of(),"files",java.util.List.of(file.toAbsolutePath().toString()),"dragOperationsMask",1);
+        session().browser.browser().getDevToolsClient().executeDevToolsMethod("Input.dispatchDragEvent",new Gson().toJson(
+            java.util.Map.of("type",type,"x",120,"y",300,"data",data))).get(10,TimeUnit.SECONDS);
+    }
+    private static boolean queryFileDrop(Path file)throws Exception{
+        String names=new Gson().toJson(java.util.List.of(file.getFileName().toString()));
+        return evaluate("new Promise(resolve=>counselorFileDropQuery({request:"+new Gson().toJson(names)+",onSuccess:()=>resolve(true),onFailure:()=>resolve(false)}))").getAsBoolean();
+    }
+    private static void fileDrops(Path target)throws Exception{
+        Object original=persistence.local.WorldManager.getInstance().getWorld();
+        if(!evaluate("!!window.__counselorFileDrop").getAsBoolean())throw new AssertionError("Native file-drop listeners not installed");
+        if(queryFileDrop(target))throw new AssertionError("JavaScript supplied a file without native drag data");
+        nativeFileDrag(target);edt(()->{});
+        if(persistence.local.WorldManager.getInstance().getWorld()!=original)throw new AssertionError("Hover opened a report");
+        String name=new Gson().toJson(target.getFileName().toString());
+        evaluate("(()=>{const data=new DataTransfer();data.items.add(new File([''],"+name+"));window.dispatchEvent(new DragEvent('drop',{dataTransfer:data,bubbles:true}));return true})()");
+        edt(()->{});
+        if(persistence.local.WorldManager.getInstance().getWorld()!=original)throw new AssertionError("Synthetic drop opened a report");
+        evaluate("new Promise(resolve=>counselorFileDropQuery({request:'cancel',onSuccess:()=>resolve(true)}))");
+        if(queryFileDrop(target))throw new AssertionError("Canceled drag survived");
+        nativeFileDrag(target);session().browser.browser().reload();
+        long reloadDeadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(15);
+        while(System.nanoTime()<reloadDeadline){Thread.sleep(100);if(evaluate("!!window.__counselorFileDrop").getAsBoolean()&&field(session().browser,"pendingDrop")==null)break;}
+        if(queryFileDrop(target))throw new AssertionError("Drag survived page reload");
+        nativeFileDrag(target);
+        edt(()->{try{WorldFacadeCounselor.getInstance().doStart(target.toFile());main.iniciaConfig();}catch(Exception error){throw new AssertionError(error);}});
+        ready(persistence.local.WorldManager.getInstance().getWorld().getLocais().size());
+        if(queryFileDrop(target))throw new AssertionError("Drag survived report reload");
+        original=persistence.local.WorldManager.getInstance().getWorld();
+        nativeFileDrag(target);session().browser.enableFileDrops(false);session().browser.enableFileDrops(true);
+        if(queryFileDrop(target))throw new AssertionError("Paused drag survived reactivation");
+        // Exercise the final queued import guard, after the engine's EDT callback.
+        var accepted=new AtomicInteger();
+        session().browser.onFilesDropped((files,valid)->SwingUtilities.invokeLater(()->{
+            new gui.services.EgfDropHandler(main).importFiles(files,()->{accepted.incrementAndGet();return valid.getAsBoolean();});
+            OptionalMap3D.setEnabled(false);
+        }));
+        nativeFileDrag(target);if(!queryFileDrop(target))throw new AssertionError("Native candidate rejected");
+        edt(()->{});edt(()->{});edt(()->{});
+        if(accepted.get()!=1||persistence.local.WorldManager.getInstance().getWorld()!=original)throw new AssertionError("Queued drop ignored activation guard");
+        session().browser.onFilesDropped((files,valid)->new gui.services.EgfDropHandler(main).importFiles(files,valid));
+        OptionalMap3D.setEnabled(true);Thread.sleep(750);ready(persistence.local.WorldManager.getInstance().getWorld().getLocais().size());
+        chromiumFileDrag("dragEnter",target);chromiumFileDrag("dragOver",target);nativeFileDrag(target);
+        chromiumFileDrag("drop",target);
+        long deadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(25);
+        while(persistence.local.WorldManager.getInstance().getWorld()==original&&System.nanoTime()<deadline){Thread.sleep(100);edt(()->{});}
+        if(persistence.local.WorldManager.getInstance().getWorld()==original)throw new AssertionError("Trusted Chromium file drop did not open the new report");
+        ready(persistence.local.WorldManager.getInstance().getWorld().getLocais().size());
+        if(queryFileDrop(target))throw new AssertionError("Completed file drop replayed");
+        original=persistence.local.WorldManager.getInstance().getWorld();
+        Path orders=target.getParent().resolve("orders_88_21.native-drop.rc.egf");
+        Path report=target.getParent().resolve("game_88_20.native-drop.rr.egf");
+        Files.copy(target,report);Files.writeString(orders,"not a report: resolve its sibling results instead");
+        chromiumFileDrag("dragEnter",orders);chromiumFileDrag("dragOver",orders);nativeFileDrag(orders);chromiumFileDrag("drop",orders);
+        deadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(25);
+        while(persistence.local.WorldManager.getInstance().getWorld()==original&&System.nanoTime()<deadline){Thread.sleep(100);edt(()->{});}
+        if(persistence.local.WorldManager.getInstance().getWorld()==original)throw new AssertionError("Orders drop did not resolve the matching turn results");
+        ready(persistence.local.WorldManager.getInstance().getWorld().getLocais().size());
+    }
+    private static EmbeddedCounselor.EmbeddedSession sessionUnchecked(){try{return session();}catch(Exception error){throw new AssertionError(error);}}
     private static void ready(int tiles)throws Exception{
         long deadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(40);
         while(System.nanoTime()<deadline){try{
@@ -279,6 +350,12 @@ public final class EmbeddedCheck {
             }
             edt(()->{try{WorldFacadeCounselor.getInstance().doStart(Path.of(args[1]).toFile());main.iniciaConfig();}catch(Exception ex){throw new AssertionError(ex);}});
             int first=persistence.local.WorldManager.getInstance().getWorld().getLocais().size();ready(first);
+            if(java.util.Arrays.asList(args).contains("file-drop-only")){
+                Path dropTarget=work.resolve("native-drop.rr.egf");Files.copy(Path.of(args[2]),dropTarget);
+                fileDrops(dropTarget);shutdown(application);
+                if(!uncaught.isEmpty())throw new AssertionError("Native callback errors: "+uncaught);
+                Files.writeString(work.resolve("result.json"),"{\"passed\":true,\"nativeFileDrop\":true,\"trustedChromiumDrop\":true,\"ordersResolveSiblingResults\":true,\"reportAndPageReloadRejected\":true,\"hoverSyntheticCancelPauseReplayRejected\":true,\"finalQueuedGuard\":true,\"visibleWindows\":false}");return;
+            }
             if(java.util.Arrays.asList(args).contains("highlight-only")){
                 int matches=dragonstoneHighlights();shutdown(application);
                 if(!uncaught.isEmpty())throw new AssertionError("Native callback errors: "+uncaught);
